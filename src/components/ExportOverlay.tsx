@@ -1,7 +1,7 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { CheckCircle2, Download, Film, Loader2, X } from 'lucide-react'
 import { useEditor } from '../store'
-import { exportVideo, mp4Supported, type ExportResult } from '../lib/export'
+import { exportVideo, canEncodeH264, type ExportResult } from '../lib/export'
 import { drawFrame, projectDuration } from '../lib/render'
 import { getMediaElement } from '../lib/media'
 import type { MediaElement } from '../lib/media'
@@ -37,15 +37,26 @@ export default function ExportOverlay({ open, onClose }: Props) {
   const [error, setError] = useState<string | null>(null)
   const [result, setResult] = useState<ExportResult | null>(null)
   const [previewUrl, setPreviewUrl] = useState<string | null>(null)
+  const [mp4Capable, setMp4Capable] = useState<boolean | null>(null)
 
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const abortRef = useRef<AbortController | null>(null)
   const duration = projectDuration(project)
   const bitrate = QUALITIES.find((q) => q.id === quality)?.bitrate ?? 12_000_000
   const estimate = (bitrate / 8) * duration
-  const mp4 = useMemo(() => mp4Supported(), [])
   const hasEmptyCuts = project.clips.some((c) => c.track === 'V1' && !c.mediaId)
   const missingMedia = project.clips.filter((c) => c.mediaId && !media.some((m) => m.id === c.mediaId)).length
+
+  useEffect(() => {
+    let alive = true
+    setMp4Capable(null)
+    canEncodeH264(project.width, project.height, fps, bitrate).then((ok) => {
+      if (alive) setMp4Capable(ok)
+    })
+    return () => {
+      alive = false
+    }
+  }, [project.width, project.height, fps, bitrate])
 
   const elementFor = (clip: Clip): MediaElement | null => {
     const asset = media.find((m) => m.id === clip.mediaId)
@@ -123,7 +134,7 @@ export default function ExportOverlay({ open, onClose }: Props) {
 
   if (!open) return null
 
-  const fileName = safeFileName(project.name, result?.extension ?? (mp4 ? 'mp4' : 'webm'))
+  const fileName = safeFileName(project.name, result?.extension ?? (mp4Capable ? 'mp4' : 'webm'))
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm">
@@ -132,7 +143,9 @@ export default function ExportOverlay({ open, onClose }: Props) {
           <div className="flex items-center gap-2">
             <Film size={16} className="text-studio-green" />
             <h2 className="text-[13.5px] font-bold">영상 내보내기</h2>
-            <span className="chip">{mp4 ? 'MP4 · H.264' : 'WebM · VP9'}</span>
+            <span className="chip">
+              {mp4Capable === null ? '코덱 확인 중…' : mp4Capable ? 'MP4 · H.264' : 'WebM · VP9'}
+            </span>
           </div>
           <button
             className="btn-icon"
@@ -195,11 +208,12 @@ export default function ExportOverlay({ open, onClose }: Props) {
             </div>
 
             <button className="btn btn-primary h-10 w-full text-[13px] font-bold" onClick={run} disabled={duration <= 0}>
-              <Download size={15} /> {mp4 ? 'MP4' : 'WebM'}로 내보내기 시작
+              <Download size={15} /> {mp4Capable === false ? 'WebM' : 'MP4'}로 내보내기 시작
             </button>
             <p className="text-[9.5px] leading-relaxed text-studio-dim/80">
               내보낸 파일은 이 브라우저로 다운로드됩니다. 필요하면 <b>프로젝트 저장(.json)</b>도 함께 해 두세요.
-              {!mp4 && ' 이 브라우저는 MP4 녹화를 지원하지 않아 WebM으로 저장합니다(인스타 업로드 가능).'}
+              {mp4Capable === false &&
+                ' 이 브라우저는 H.264 인코딩을 지원하지 않아 WebM(VP9)으로 저장합니다. 인스타 업로드용으로는 MP4를 권장합니다.'}
             </p>
           </div>
         )}

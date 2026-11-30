@@ -1,0 +1,279 @@
+import { ArrayBufferTarget, Muxer } from 'mp4-muxer'
+import type { ExportOptions, ExportResult } from './exportTypes'
+import type { Clip, Project } from '../types'
+import { projectDuration } from './render'
+import { syncPlayback } from './playback'
+import {
+  connectGainToExport,
+  getAudioContext,
+  getGain,
+  resumeAudio,
+  setElementGain,
+  startExportMix,
+  stopExportMix,
+} from './audio'
+import type { MediaElement } from './media'
+
+/** H.264 levels that can carry 1080x1920; the first supported one wins. */
+const AVC_CODECS = ['avc1.4d0028', 'avc1.640028', 'avc1.4d0034', 'avc1.640034', 'avc1.42E01E']
+
+function audioElements(project: Project, elementFor: (clip: Clip) => MediaElement | null): HTMLMediaElement[] {
+  const out: HTMLMediaElement[] = []
+  const seen = new Set<HTMLMediaElement>()
+  for (const clip of project.clips) {
+    if (!clip.mediaId) continue
+    if (clip.track !== 'V1' && clip.track !== 'A1' && clip.track !== 'A2') continue
+    const el = elementFor(clip)
+    if (!el || el instanceof HTMLImageElement) continue
+    const media = el as HTMLVideoElement | HTMLAudioElement
+    if (seen.has(media)) continue
+    seen.add(media)
+    out.push(media)
+  }
+  return out
+}
+
+export function webCodecsAvailable(): boolean {
+  return (
+    typeof VideoEncoder !== 'undefined' &&
+    typeof AudioEncoder !== 'undefined' &&
+    typeof MediaStreamTrackProcessor !== 'undefined' &&
+    typeof VideoFrame !== 'undefined'
+  )
+}
+
+/** True when this browser can encode a real H.264 MP4 at the project's size. */
+export async function canEncodeH264(width: number, height: number, fps: number, bitrate: number): Promise<boolean> {
+  if (!webCodecsAvailable()) return false
+  for (const codec of AVC_CODECS) {
+    try {
+      const result = await VideoEncoder.isConfigSupported({
+        codec,
+        width,
+        height,
+        framerate: fps,
+        bitrate,
+        avc: { format: 'avc' },
+      })
+      if (result.supported) return true
+    } catch {
+      /* try the next level */
+    }
+  }
+  return false
+}
+
+/**
+ * H.264 MP4 export through WebCodecs + mp4-muxer.
+ *
+ * Frames are drawn by the same compositor as the preview and encoded by VideoEncoder;
+ * the Web Audio mix is encoded as AAC through MediaStreamTrackProcessor. Rendering still
+ * runs on the wall clock, because video/audio sources are played by the browser.
+ */
+export async function exportMp4WebCodecs(options: ExportOptions): Promise<ExportResult> {
+  const { project, elementFor, canvas, fps, bitrate, onProgress, signal, drawFrame } = options
+  const duration = projectDuration(project)
+  if (duration <= 0.05) throw new Error('타임라인이 비어 있습니다.')
+  if (!webCodecsAvailable()) throw new Error('이 브라우저는 WebCodecs를 지원하지 않습니다.')
+
+  const ctx = canvas.getContext('2d', { alpha: false })
+  if (!ctx) throw new Error('캔버스를 초기화할 수 없습니다.')
+  canvas.width = project.width
+  canvas.height = project.height
+  drawFrame(ctx, 0)
+
+  let codec = ''
+  for (const candidate of AVC_CODECS) {
+    try {
+      const result = await VideoEncoder.isConfigSupported({
+        codec: candidate,
+        width: project.width,
+        height: project.height,
+        framerate: fps,
+        bitrate,
+        avc: { format: 'avc' },
+      })
+      if (result.supported) {
+        codec = candidate
+        break
+      }
+    } catch {
+      /* next */
+    }
+  }
+  if (!codec) throw new Error('H.264 인코더를 사용할 수 없습니다.')
+
+  await resumeAudio()
+  const audioCtx = getAudioContext()
+  const dest = startExportMix()
+  const usedAudio = audioElements(project, elementFor)
+  for (const el of usedAudio) {
+    getGain(el)
+    setElementGain(el, 0)
+    connectGainToExport(el)
+  }
+  const track = dest.stream.getAudioTracks()[0]
+  const settings = track?.getSettings?.() ?? {}
+  const sampleRate = settings.sampleRate || audioCtx.sampleRate || 48000
+  const channels = Math.min(2, settings.channelCount || 2)
+
+  const muxer = new Muxer({
+    target: new ArrayBufferTarget(),
+    video: { codec: 'avc', width: project.width, height: project.height, frameRate: fps },
+    audio: { codec: 'aac', numberOfChannels: channels, sampleRate },
+    fastStart: 'in-memory',
+    firstTimestampBehavior: 'strict',
+  })
+
+  let fatal: Error | null = null
+  let audioBase = -1
+
+  const videoEncoder = new VideoEncoder({
+    output: (chunk, meta) => {
+      try {
+        muxer.addVideoChunk(chunk, meta)
+      } catch (error) {
+        fatal = error instanceof Error ? error : new Error(String(error))
+      }
+    },
+    error: (error) => {
+      fatal = new Error(`H.264 인코더 오류 (${error.name}: ${error.message})`)
+    },
+  })
+  videoEncoder.configure({
+    codec,
+    width: project.width,
+    height: project.height,
+    bitrate,
+    framerate: fps,
+    latencyMode: 'quality',
+    avc: { format: 'avc' },
+  })
+
+  const audioEncoder = new AudioEncoder({
+    output: (chunk, meta) => {
+      try {
+        if (audioBase < 0) audioBase = chunk.timestamp
+        muxer.addAudioChunk(chunk, meta, Math.max(0, chunk.timestamp - audioBase))
+      } catch (error) {
+        fatal = error instanceof Error ? error : new Error(String(error))
+      }
+    },
+    error: (error) => {
+      fatal = new Error(`AAC 인코더 오류 (${error.name}: ${error.message})`)
+    },
+  })
+  audioEncoder.configure({ codec: 'mp4a.40.2', sampleRate, numberOfChannels: channels, bitrate: 128_000 })
+
+  let reader: ReadableStreamDefaultReader<AudioData> | null = null
+  let pump: Promise<void> = Promise.resolve()
+  if (track) {
+    const processor = new MediaStreamTrackProcessor({ track })
+    reader = processor.readable.getReader()
+    pump = (async () => {
+      try {
+        for (;;) {
+          const { value, done } = await reader!.read()
+          if (done) break
+          const data = value
+          if (audioEncoder.state === 'configured') audioEncoder.encode(data)
+          data.close()
+        }
+      } catch {
+        /* stream cancelled at the end */
+      }
+    })()
+  }
+
+  const totalFrames = Math.max(1, Math.round(duration * fps))
+  const frameDurUs = Math.round(1_000_000 / fps)
+  let frameIndex = 0
+  let cancelled = false
+  const abortHandler = () => {
+    cancelled = true
+  }
+  signal.addEventListener('abort', abortHandler, { once: true })
+
+  const startWall = performance.now()
+  await new Promise<void>((resolve) => {
+    const tick = () => {
+      if (cancelled || fatal) return resolve()
+      const elapsed = (performance.now() - startWall) / 1000
+      const time = Math.min(duration, elapsed)
+      syncPlayback({ project, time, playing: true, elementFor, setGain: setElementGain })
+      drawFrame(ctx, time)
+      onProgress(Math.min(1, time / duration), time)
+
+      const due = Math.min(totalFrames - 1, Math.floor(elapsed * fps))
+      while (frameIndex <= due) {
+        if (videoEncoder.state === 'configured' && videoEncoder.encodeQueueSize < 20) {
+          const frame = new VideoFrame(canvas, {
+            timestamp: frameIndex * frameDurUs,
+            duration: frameDurUs,
+          })
+          videoEncoder.encode(frame, { keyFrame: frameIndex % (fps * 2) === 0 })
+          frame.close()
+        }
+        frameIndex++
+      }
+
+      if (elapsed >= duration + 0.04) {
+        resolve()
+        return
+      }
+      requestAnimationFrame(tick)
+    }
+    requestAnimationFrame(tick)
+  })
+
+  signal.removeEventListener('abort', abortHandler)
+
+  // top up the remaining frames so the track ends exactly at `duration`
+  while (frameIndex < totalFrames && !fatal) {
+    if (videoEncoder.state === 'configured' && videoEncoder.encodeQueueSize < 20) {
+      const frame = new VideoFrame(canvas, { timestamp: frameIndex * frameDurUs, duration: frameDurUs })
+      videoEncoder.encode(frame, { keyFrame: frameIndex % (fps * 2) === 0 })
+      frame.close()
+    }
+    frameIndex++
+  }
+
+  for (const el of usedAudio) {
+    el.pause()
+    setElementGain(el, 0)
+  }
+  await reader?.cancel().catch(() => undefined)
+  await pump
+
+  if (signal.aborted) {
+    videoEncoder.close()
+    audioEncoder.close()
+    stopExportMix()
+    throw new DOMException('cancelled', 'AbortError')
+  }
+  if (fatal) {
+    videoEncoder.close()
+    audioEncoder.close()
+    stopExportMix()
+    throw fatal
+  }
+
+  await videoEncoder.flush()
+  await audioEncoder.flush()
+  videoEncoder.close()
+  audioEncoder.close()
+  stopExportMix()
+
+  muxer.finalize()
+  const buffer = (muxer.target as ArrayBufferTarget).buffer
+  if (!buffer || buffer.byteLength < 1024) throw new Error('MP4 데이터가 만들어지지 않았습니다.')
+  syncPlayback({ project, time: 0, playing: false, elementFor, setGain: setElementGain })
+
+  return {
+    blob: new Blob([buffer], { type: 'video/mp4' }),
+    mimeType: 'video/mp4',
+    extension: 'mp4',
+    duration,
+    engine: 'webcodecs',
+  }
+}

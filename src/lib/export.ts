@@ -1,4 +1,4 @@
-import type { Clip, Project } from '../types'
+import type { Clip } from '../types'
 import { projectDuration } from './render'
 import { syncPlayback } from './playback'
 import {
@@ -11,54 +11,31 @@ import {
   stopExportMix,
 } from './audio'
 import type { MediaElement } from './media'
+import type { ExportOptions, ExportResult } from './exportTypes'
+import { canEncodeH264, exportMp4WebCodecs } from './exportWebCodecs'
 
-export interface ExportOptions {
-  project: Project
-  elementFor: (clip: Clip) => MediaElement | null
-  canvas: HTMLCanvasElement
-  fps: number
-  bitrate: number
-  onProgress: (progress: number, elapsed: number, note?: string) => void
-  signal: AbortSignal
-  drawFrame: (ctx: CanvasRenderingContext2D, time: number) => void
-}
-
-export interface ExportResult {
-  blob: Blob
-  mimeType: string
-  extension: 'mp4' | 'webm'
-  duration: number
-  attempts: number
-}
+export type { ExportOptions, ExportResult } from './exportTypes'
+export { canEncodeH264 } from './exportWebCodecs'
 
 interface Candidate {
   mime: string
   extension: 'mp4' | 'webm'
 }
 
-/**
- * Chrome's MP4 muxer records canvas + audio reliably with the plain container type;
- * explicit "avc1...,mp4a..." strings silently drop audio on some builds. WebM is the
- * fallback, and every candidate is tried in order if the muxer fails mid-recording.
- */
-const MIME_CANDIDATES: Candidate[] = [
-  { mime: 'video/mp4', extension: 'mp4' },
-  { mime: 'video/mp4;codecs=avc1.42E01E,mp4a.40.2', extension: 'mp4' },
+/** Fallback used only when WebCodecs cannot produce H.264 in this browser. */
+const RECORDER_CANDIDATES: Candidate[] = [
   { mime: 'video/webm;codecs=vp9,opus', extension: 'webm' },
   { mime: 'video/webm;codecs=vp8,opus', extension: 'webm' },
   { mime: 'video/webm', extension: 'webm' },
+  { mime: 'video/mp4', extension: 'mp4' },
 ]
 
-export function pickMime(): Candidate | null {
+export function pickRecorderMime(): Candidate | null {
   if (typeof MediaRecorder === 'undefined') return null
-  return MIME_CANDIDATES.find((candidate) => MediaRecorder.isTypeSupported(candidate.mime)) ?? null
+  return RECORDER_CANDIDATES.find((c) => MediaRecorder.isTypeSupported(c.mime)) ?? null
 }
 
-export function mp4Supported(): boolean {
-  return pickMime()?.extension === 'mp4'
-}
-
-function audioElements(project: Project, elementFor: (clip: Clip) => MediaElement | null): HTMLMediaElement[] {
+function audioElements(project: ExportOptions['project'], elementFor: (clip: Clip) => MediaElement | null) {
   const out: HTMLMediaElement[] = []
   const seen = new Set<HTMLMediaElement>()
   for (const clip of project.clips) {
@@ -80,24 +57,18 @@ function describeError(error: unknown): string {
   return String(error)
 }
 
-interface AttemptContext {
-  options: ExportOptions
-  candidate: Candidate
-  usedAudio: HTMLMediaElement[]
-  duration: number
-}
-
-async function recordOnce({ options, candidate, usedAudio, duration }: AttemptContext): Promise<Blob> {
+async function recordOnce(options: ExportOptions, candidate: Candidate): Promise<Blob> {
   const { project, elementFor, canvas, fps, bitrate, onProgress, signal, drawFrame } = options
+  const duration = projectDuration(project)
   const ctx = canvas.getContext('2d', { alpha: false })
   if (!ctx) throw new Error('캔버스를 초기화할 수 없습니다.')
-
   canvas.width = project.width
   canvas.height = project.height
   drawFrame(ctx, 0)
 
   const stream = canvas.captureStream(fps)
   const dest = startExportMix()
+  const usedAudio = audioElements(project, elementFor)
   for (const el of usedAudio) {
     getGain(el)
     setElementGain(el, 0)
@@ -114,8 +85,8 @@ async function recordOnce({ options, candidate, usedAudio, duration }: AttemptCo
     })
   } catch (error) {
     stopExportMix()
-    stream.getTracks().forEach((track) => track.stop())
-    throw new Error(`${candidate.extension.toUpperCase()} 녹화를 시작할 수 없습니다 (${describeError(error)})`)
+    stream.getTracks().forEach((t) => t.stop())
+    throw new Error(`녹화를 시작할 수 없습니다 (${describeError(error)})`)
   }
 
   const chunks: BlobPart[] = []
@@ -130,11 +101,10 @@ async function recordOnce({ options, candidate, usedAudio, duration }: AttemptCo
     }
     recorder.onerror = (event) => {
       const err = (event as unknown as { error?: DOMException }).error
-      failure = new Error(`${candidate.extension.toUpperCase()} 인코더 오류 (${describeError(err)})`)
+      failure = new Error(`인코더 오류 (${describeError(err)})`)
     }
   })
 
-  // park every source at its in-point before the clock starts
   for (const clip of project.clips) {
     const el = elementFor(clip)
     if (el && !(el instanceof HTMLImageElement)) {
@@ -143,7 +113,7 @@ async function recordOnce({ options, candidate, usedAudio, duration }: AttemptCo
       try {
         media.currentTime = clip.inPoint
       } catch {
-        /* not seekable yet */
+        /* not seekable */
       }
     }
   }
@@ -152,7 +122,6 @@ async function recordOnce({ options, candidate, usedAudio, duration }: AttemptCo
   const startWall = performance.now()
   let raf = 0
   let cancelled = false
-
   const abortHandler = () => {
     cancelled = true
     cancelAnimationFrame(raf)
@@ -179,57 +148,57 @@ async function recordOnce({ options, candidate, usedAudio, duration }: AttemptCo
 
   signal.removeEventListener('abort', abortHandler)
   drawFrame(ctx, Math.max(0, duration - 0.001))
-  await new Promise((r) => window.setTimeout(r, 220))
+  await new Promise((r) => window.setTimeout(r, 200))
   if (recorder.state !== 'inactive') recorder.stop()
   else if (failure) throw failure
   const blob = await finished
   for (const el of usedAudio) el.pause()
   stopExportMix()
-  stream.getTracks().forEach((track) => track.stop())
+  stream.getTracks().forEach((t) => t.stop())
   if (signal.aborted) throw new DOMException('cancelled', 'AbortError')
   return blob
 }
 
 /**
- * Records the compositor canvas in real time with the Web Audio mix, so subtitles,
- * Ken Burns motion, fades and audio land in the file as in the preview.
+ * Exports the timeline to a real video file.
+ * 1) WebCodecs H.264 + AAC → MP4 (best for Instagram Reels / YouTube Shorts)
+ * 2) MediaRecorder fallback → WebM (VP9 + Opus) when H.264 encoding is unavailable
  */
 export async function exportVideo(options: ExportOptions): Promise<ExportResult> {
-  const { project, elementFor, signal, onProgress, drawFrame, canvas } = options
+  const { project, fps, bitrate, onProgress, signal } = options
   const duration = projectDuration(project)
   if (duration <= 0.05) throw new Error('타임라인이 비어 있습니다. 클립을 먼저 올려 주세요.')
-  if (!pickMime()) throw new Error('이 브라우저는 영상 녹화(MediaRecorder)를 지원하지 않습니다. Chrome을 사용해 주세요.')
 
   await resumeAudio()
   getAudioContext()
-  const usedAudio = audioElements(project, elementFor)
-  const candidates = MIME_CANDIDATES.filter((c) => MediaRecorder.isTypeSupported(c.mime))
 
   let lastError: Error | null = null
-  let attempt = 0
-  for (const candidate of candidates) {
-    if (signal.aborted) throw new DOMException('cancelled', 'AbortError')
-    attempt++
+
+  if (await canEncodeH264(project.width, project.height, fps, bitrate)) {
     try {
-      onProgress(0, 0, attempt > 1 ? `${candidate.extension.toUpperCase()}로 다시 시도 중…` : undefined)
-      const blob = await recordOnce({ options, candidate, usedAudio, duration })
-      if (blob.size < 1024) throw new Error('영상 데이터가 만들어지지 않았습니다')
-      syncPlayback({ project, time: 0, playing: false, elementFor, setGain: setElementGain })
-      return { blob, mimeType: candidate.mime, extension: candidate.extension, duration, attempts: attempt }
+      onProgress(0, 0, 'MP4(H.264/AAC)로 인코딩 중…')
+      return await exportMp4WebCodecs(options)
     } catch (error) {
-      if (error instanceof DOMException && error.name === 'AbortError') throw error
-      if (signal.aborted) throw new DOMException('cancelled', 'AbortError')
+      if (signal.aborted || (error instanceof DOMException && error.name === 'AbortError')) throw error
       lastError = error instanceof Error ? error : new Error(String(error))
-      // An interrupted attempt must not leave audio routed to a dead mix.
-      for (const el of usedAudio) {
-        el.pause()
-        setElementGain(el, 0)
-      }
+      onProgress(0, 0, 'MP4 인코딩이 막혀 WebM으로 다시 시도합니다…')
       stopExportMix()
-      canvas.getContext('2d')?.clearRect(0, 0, canvas.width, canvas.height)
-      void drawFrame
     }
   }
 
-  throw lastError ?? new Error('내보내기에 실패했습니다.')
+  const candidate = pickRecorderMime()
+  if (!candidate) throw lastError ?? new Error('이 브라우저는 영상 내보내기를 지원하지 않습니다. Chrome을 사용해 주세요.')
+
+  try {
+    const blob = await recordOnce(options, candidate)
+    if (blob.size < 1024) throw new Error('영상 데이터가 만들어지지 않았습니다')
+    syncPlayback({ project, time: 0, playing: false, elementFor: options.elementFor, setGain: setElementGain })
+    return { blob, mimeType: candidate.mime, extension: candidate.extension, duration, engine: 'mediarecorder' }
+  } catch (error) {
+    if (signal.aborted || (error instanceof DOMException && error.name === 'AbortError')) throw error
+    const fallbackError = error instanceof Error ? error : new Error(String(error))
+    throw lastError
+      ? new Error(`${lastError.message} / ${fallbackError.message}`)
+      : fallbackError
+  }
 }
