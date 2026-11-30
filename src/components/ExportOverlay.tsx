@@ -149,8 +149,9 @@ export default function ExportOverlay({ open, onClose }: Props) {
             <Film size={16} className="text-studio-green" />
             <h2 className="text-[13.5px] font-bold">영상 내보내기</h2>
             <span className="chip">
-              {mp4Capable === null ? '코덱 확인 중…' : mp4Capable ? 'MP4 · 1080×1920' : 'WebM · 1080×1920'}
-            </span>
+              {mp4Capable === null
+                ? '코덱 확인 중…'
+                : `${mp4Capable ? 'MP4' : 'WebM'} · ${project.width}×${project.height}`}            </span>
           </div>
           <button
             className="btn-icon"
