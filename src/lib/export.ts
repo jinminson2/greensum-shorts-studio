@@ -32,10 +32,11 @@ export interface ExportResult {
 }
 
 const MIME_CANDIDATES: Array<{ mime: string; extension: 'mp4' | 'webm' }> = [
-  { mime: 'video/mp4;codecs=avc1.42E01E,mp4a.40.2', extension: 'mp4' },
-  { mime: 'video/mp4;codecs=avc1,mp4a.40.2', extension: 'mp4' },
-  { mime: 'video/mp4;codecs=avc1', extension: 'mp4' },
+  // Chrome's MP4 muxer records video+audio reliably with the plain container type;
+  // explicit "avc1,...,mp4a" strings silently drop the audio track on some builds.
   { mime: 'video/mp4', extension: 'mp4' },
+  { mime: 'video/mp4;codecs=avc1.42E01E,mp4a.40.2', extension: 'mp4' },
+  { mime: 'video/mp4;codecs=avc1', extension: 'mp4' },
   { mime: 'video/webm;codecs=vp9,opus', extension: 'webm' },
   { mime: 'video/webm;codecs=vp8,opus', extension: 'webm' },
   { mime: 'video/webm', extension: 'webm' },

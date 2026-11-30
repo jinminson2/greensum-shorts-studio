@@ -340,7 +340,16 @@ export function drawFrame(ctx: CanvasRenderingContext2D, opts: DrawOptions): voi
   const v1 = clipsAt(project, 'V1', time)
   const v2 = clipsAt(project, 'V2', time)
 
-  const sceneIndex = (clip: Clip) => project.clips.filter((c) => c.track === 'V1').indexOf(clip)
+  // Number placeholder cards by scene (split halves of one cut keep the same number).
+  const sceneIndex = (clip: Clip) => {
+    const scenes = project.clips.filter((c) => c.track === 'V1').sort((a, b) => a.start - b.start)
+    const order: string[] = []
+    for (const c of scenes) {
+      const key = c.label || c.name
+      if (!order.includes(key)) order.push(key)
+    }
+    return Math.max(0, order.indexOf(clip.label || clip.name))
+  }
 
   const paint = (clip: Clip) => {
     const el = clip.mediaId ? elementFor(clip) : null
