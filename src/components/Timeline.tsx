@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { Eye, EyeOff, Music, Plus, Scissors, Trash2, Volume2, VolumeX, ZoomIn } from 'lucide-react'
+import { Eye, EyeOff, Plus, Scissors, Trash2, Volume2, VolumeX, ZoomIn } from 'lucide-react'
 import { useEditor } from '../store'
 import { TRACK_IDS, TRACK_META } from '../types'
 import type { Clip, TrackId } from '../types'
@@ -118,7 +118,6 @@ export default function Timeline() {
     event.stopPropagation()
     event.preventDefault()
     selectClip(clip.id)
-    beginHistory()
     const asset = clip.mediaId ? media.find((m) => m.id === clip.mediaId) : undefined
     dragRef.current = {
       mode,
@@ -129,10 +128,17 @@ export default function Timeline() {
       inPoint: clip.inPoint,
       maxDuration: asset && asset.kind !== 'image' ? Math.max(0.2, asset.duration - clip.inPoint) : undefined,
     }
+    let historyPushed = false
+    const pushHistoryOnce = () => {
+      if (historyPushed) return
+      historyPushed = true
+      beginHistory()
+    }
 
     const onMove = (e: PointerEvent) => {
       const drag = dragRef.current
       if (!drag) return
+      if (!historyPushed) pushHistoryOnce()
       const dx = (e.clientX - drag.startX) / pxPerSec
       const clipNow = useEditor.getState().project.clips.find((c) => c.id === drag.id)
       if (!clipNow) return
@@ -428,7 +434,7 @@ export default function Timeline() {
                             className="absolute inset-y-0 right-0 w-1.5 cursor-e-resize bg-white/0 transition-colors group-hover:bg-white/40"
                             onPointerDown={(e) => startDrag(e, clip, 'right')}
                           />
-                          {isText && <Music size={0} />}
+                          {isText && null}
                         </div>
                       )
                     })}

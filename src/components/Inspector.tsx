@@ -172,7 +172,7 @@ export default function Inspector() {
     )
   }
 
-  const isText = clip.track === 'V2' && (clip.text !== undefined || !clip.mediaId)
+  const isText = clip.track === 'V2' && !clip.mediaId
   const isAudioTrack = clip.track === 'A1' || clip.track === 'A2'
   const acceptsMedia = !isText
   const maxDuration = asset && asset.kind !== 'image' ? Math.max(0.2, asset.duration - clip.inPoint) : undefined

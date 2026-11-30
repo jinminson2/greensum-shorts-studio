@@ -22,7 +22,6 @@ export default function AIPanel() {
 
   const project = useEditor((s) => s.project)
   const toastMsg = useEditor((s) => s.toastMsg)
-  const loadProject = useEditor((s) => s.loadProject)
 
   const duration = projectDuration(project)
 
@@ -57,8 +56,9 @@ export default function AIPanel() {
         clips: [...base, ...clips],
         updatedAt: Date.now(),
       }
-      useEditor.getState().beginHistory()
-      loadProject(nextProject, useEditor.getState().media)
+      const state = useEditor.getState()
+      state.beginHistory()
+      useEditor.setState({ project: nextProject, selection: clips[0]?.id ?? null })
       const subs = clips.filter((c) => c.track === 'V2').length
       setResult(
         `${parsed.scenes.length}개 장면 · 자막 ${subs}개를 배치했습니다. V1의 빈 컷을 미디어로 교체해 주세요.`,

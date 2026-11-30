@@ -277,7 +277,12 @@ export default function ExportOverlay({ open, onClose }: Props) {
           </div>
         )}
 
-        <canvas ref={canvasRef} className="hidden" width={project.width} height={project.height} />
+        <canvas
+          ref={canvasRef}
+          className="pointer-events-none fixed left-[-10000px] top-0 opacity-0"
+          width={project.width}
+          height={project.height}
+        />
       </div>
     </div>
   )

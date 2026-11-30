@@ -176,6 +176,14 @@ function drawMediaClip(
   ctx.beginPath()
   ctx.rect(0, 0, W, H)
   ctx.clip()
+  if (clip.fadeIn > 0 || clip.fadeOut > 0) {
+    const rel = Math.max(0, time - clip.start)
+    let alpha = 1
+    if (clip.fadeIn > 0 && rel < clip.fadeIn) alpha *= rel / clip.fadeIn
+    const remain = clip.duration - rel
+    if (clip.fadeOut > 0 && remain < clip.fadeOut) alpha *= Math.max(0, remain / clip.fadeOut)
+    ctx.globalAlpha = Math.max(0, Math.min(1, alpha))
+  }
   ctx.drawImage(el as CanvasImageSource, cx - dw / 2, cy - dh / 2, dw, dh)
   ctx.restore()
 }
