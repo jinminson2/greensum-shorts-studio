@@ -245,28 +245,33 @@ export async function exportMp4WebCodecs(options: ExportOptions): Promise<Export
   signal.addEventListener('abort', abortHandler, { once: true })
 
   const startWall = performance.now()
+  const frameInterval = 1000 / fps
+  let nextFrameAt = startWall
   await new Promise<void>((resolve) => {
     const tick = () => {
       if (cancelled || fatal) return resolve()
-      const elapsed = (performance.now() - startWall) / 1000
+      const now = performance.now()
+      const elapsed = (now - startWall) / 1000
       const time = Math.min(duration, elapsed)
-      syncPlayback({ project, time, playing: true, elementFor, setGain: setElementGain })
-      drawFrame(ctx, time)
-      onProgress(Math.min(1, time / duration), time)
 
-      const due = Math.min(totalFrames - 1, Math.floor(elapsed * fps))
-      while (frameIndex <= due) {
-        if (videoEncoder.state === 'configured' && videoEncoder.encodeQueueSize < 20) {
+      // Draw + encode only when the next frame is due: redrawing on every rAF starves
+      // the encoder's output callbacks and the file ends up short.
+      if (now >= nextFrameAt || elapsed >= duration) {
+        nextFrameAt = now + frameInterval
+        syncPlayback({ project, time, playing: true, elementFor, setGain: setElementGain })
+        drawFrame(ctx, time)
+        if (videoEncoder.state === 'configured' && videoEncoder.encodeQueueSize < 120) {
           const frame = new VideoFrame(canvas, {
-            timestamp: frameIndex * frameDurUs,
+            timestamp: Math.min(frameIndex, totalFrames - 1) * frameDurUs,
             duration: frameDurUs,
           })
           videoEncoder.encode(frame, { keyFrame: frameIndex % (fps * 2) === 0 })
           frame.close()
         }
-        frameIndex++
+        frameIndex = Math.min(totalFrames, frameIndex + 1)
       }
 
+      onProgress(Math.min(1, time / duration), time)
       if (elapsed >= duration + 0.04) {
         resolve()
         return
@@ -280,12 +285,14 @@ export async function exportMp4WebCodecs(options: ExportOptions): Promise<Export
 
   // top up the remaining frames so the track ends exactly at `duration`
   while (frameIndex < totalFrames && !fatal) {
-    if (videoEncoder.state === 'configured' && videoEncoder.encodeQueueSize < 20) {
+    if (videoEncoder.state === 'configured' && videoEncoder.encodeQueueSize < 120) {
       const frame = new VideoFrame(canvas, { timestamp: frameIndex * frameDurUs, duration: frameDurUs })
       videoEncoder.encode(frame, { keyFrame: frameIndex % (fps * 2) === 0 })
       frame.close()
+      frameIndex++
+    } else {
+      await new Promise((r) => window.setTimeout(r, 40))
     }
-    frameIndex++
   }
 
   for (const el of usedAudio) {
@@ -315,8 +322,8 @@ export async function exportMp4WebCodecs(options: ExportOptions): Promise<Export
   onProgress(1, duration, '마무리 중… 파일을 쓰고 있어요')
   // Some Chrome builds never resolve flush() for one of the encoders; the muxer
   // already has every chunk that was emitted, so cap the wait instead of hanging.
-  await timed(videoEncoder.flush(), 8000)
-  await timed(audioEncoder.flush(), 4000)
+  await timed(videoEncoder.flush(), 25_000)
+  await timed(audioEncoder.flush(), 6000)
   try {
     videoEncoder.close()
     audioEncoder.close()
