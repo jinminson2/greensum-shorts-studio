@@ -184,6 +184,7 @@ async function recordOnce({ options, candidate, usedAudio, duration }: AttemptCo
   else if (failure) throw failure
   const blob = await finished
   for (const el of usedAudio) el.pause()
+  stopExportMix()
   stream.getTracks().forEach((track) => track.stop())
   if (signal.aborted) throw new DOMException('cancelled', 'AbortError')
   return blob

@@ -27,44 +27,75 @@ export interface SyncOptions {
   setGain: (el: HTMLMediaElement, value: number) => void
 }
 
+interface DesiredState {
+  clip: Clip
+  target: number
+  gain: number
+}
+
 /**
- * Keeps every video/audio element aligned to the playhead and applies
- * clip volume + fades. Used by both the preview loop and the exporter,
- * so what you see is what gets recorded.
+ * Keeps every video/audio element aligned to the playhead and applies clip volume + fades.
+ *
+ * One media element can back several clips (e.g. right after a split, or the same BGM used
+ * twice). Each element is therefore evaluated once: it plays when any of its clips is active,
+ * using the clip that started last. Pausing on the inactive sibling every frame would make
+ * the sound stutter and corrupt an in-progress recording.
  */
 export function syncPlayback({ project, time, playing, elementFor, setGain }: SyncOptions): void {
+  const desired = new Map<HTMLMediaElement, DesiredState | null>()
+
   for (const clip of project.clips) {
     if (clip.track !== 'V1' && clip.track !== 'A1' && clip.track !== 'A2') continue
     if (!clip.mediaId) continue
     const el = elementFor(clip)
     if (!el || el instanceof HTMLImageElement) continue
-    const media = el as HTMLVideoElement | HTMLAudioElement
-    const active = isClipActive(clip, time)
-    const track = project.tracks[clip.track]
+    const media = el as HTMLMediaElement
 
-    if (!active || track.muted) {
+    const trackMuted = project.tracks[clip.track].muted
+    const active = !trackMuted && isClipActive(clip, time)
+    if (!active) {
+      if (!desired.has(media)) desired.set(media, null)
+      continue
+    }
+
+    const rawTarget = clip.inPoint + clipLocalTime(clip, time)
+    const limit = Number.isFinite(media.duration) && media.duration > 0 ? Math.max(0, media.duration - 0.03) : rawTarget
+    const target = Math.min(limit, Math.max(0, rawTarget))
+    const gain = clip.volume * fadeFactor(clip, time)
+
+    const current = desired.get(media)
+    if (!current || clip.start > current.clip.start) {
+      desired.set(media, { clip, target, gain })
+    }
+  }
+
+  for (const [media, state] of desired) {
+    if (!state) {
       if (!media.paused) media.pause()
       setGain(media, 0)
       continue
     }
 
-    const target = Math.min(
-      Number.isFinite(media.duration) ? media.duration - 0.02 : clip.inPoint + clipLocalTime(clip, time),
-      Math.max(0, clip.inPoint + clipLocalTime(clip, time)),
-    )
-
     if (playing) {
-      const drift = Math.abs(media.currentTime - target)
-      if (drift > 0.28) media.currentTime = target
-      if (media.paused) {
-        media.play().catch(() => undefined)
+      if (Math.abs(media.currentTime - state.target) > 0.28) {
+        try {
+          media.currentTime = state.target
+        } catch {
+          /* not seekable yet */
+        }
       }
+      if (media.paused) media.play().catch(() => undefined)
     } else {
       if (!media.paused) media.pause()
-      if (Math.abs(media.currentTime - target) > 0.04) media.currentTime = target
+      if (Math.abs(media.currentTime - state.target) > 0.04) {
+        try {
+          media.currentTime = state.target
+        } catch {
+          /* not seekable yet */
+        }
+      }
     }
-
-    setGain(media, clip.volume * fadeFactor(clip, time))
+    setGain(media, state.gain)
   }
 }
 
