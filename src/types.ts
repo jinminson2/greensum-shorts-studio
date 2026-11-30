@@ -102,10 +102,45 @@ export interface Banner {
   subtitleSize: number
 }
 
+export type WatermarkLogo = 'greensum' | 'anisum' | 'both' | 'text'
+export type WatermarkBadge = 'none' | 'pill'
+export type WatermarkPosition = 'top-left' | 'top-right' | 'bottom-left' | 'bottom-right'
+
 export interface Watermark {
   enabled: boolean
   text: string
-  position: 'top-left' | 'top-right' | 'bottom-left' | 'bottom-right'
+  position: WatermarkPosition
+  /** 어떤 아카데미 이미지를 쓸지 ('text'면 예전처럼 문구 알약) */
+  logo?: WatermarkLogo
+  /** 로고 너비 — 화면 너비 대비 % */
+  size?: number
+  /** 0~1 */
+  opacity?: number
+  /** 배경 배지: 투명 / 반투명 화이트 알약 */
+  badge?: WatermarkBadge
+  /** 배지 불투명도 0~1 */
+  badgeOpacity?: number
+  /** 어두운 영상에서도 읽히는 화이트 로고 */
+  ink?: 'color' | 'light'
+}
+
+/** 세로 영상을 가로 프레임에 재해석하는 방식 */
+export type LayoutMode = 'fit' | 'cover' | 'blur-fill' | 'side-card'
+
+export interface LayoutSettings {
+  mode: LayoutMode
+  /** 사이드 카드가 놓이는 쪽 (영상은 반대쪽) */
+  side: 'left' | 'right'
+  /** 블러 세기 (1920 기준 px) */
+  blur: number
+  /** 블러 배경 어둡게 (%) */
+  darken: number
+  /** 크리스프 영상의 기준 비율 */
+  stageAspect: '9:16' | '4:5' | '1:1' | 'auto'
+  /** 사이드 카드 제목 (비우면 프로젝트 이름/배너 제목) */
+  cardTitle: string
+  /** 사이드 카드 부제 (비우면 배너 서브 문구) */
+  cardSubtitle: string
 }
 
 export interface Project {
@@ -119,6 +154,8 @@ export interface Project {
   clips: Clip[]
   watermark: Watermark
   banner?: Banner
+  /** 가로(16:9) 재해석 레이아웃 — 없으면 기본값 */
+  layout?: LayoutSettings
   createdAt: number
   updatedAt: number
 }

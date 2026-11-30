@@ -2,6 +2,7 @@ import type { Clip, MediaAsset, Project } from '../types'
 import { TRACK_META } from '../types'
 import { hydrateMedia } from './media'
 import { idb } from './db'
+import { LAYOUT_DEFAULTS } from './layout'
 import { uid } from './utils'
 
 export interface ProjectFile {
@@ -95,7 +96,15 @@ export async function fileToProject(file: File): Promise<ImportedProject> {
       enabled: project.watermark?.enabled ?? true,
       text: project.watermark?.text ?? '그린섬',
       position: project.watermark?.position ?? 'top-right',
+      logo: project.watermark?.logo,
+      size: project.watermark?.size,
+      opacity: project.watermark?.opacity,
+      badge: project.watermark?.badge,
+      badgeOpacity: project.watermark?.badgeOpacity,
+      ink: project.watermark?.ink,
     },
+    banner: project.banner,
+    layout: project.layout ? { ...LAYOUT_DEFAULTS, ...project.layout } : undefined,
     createdAt: Number(project.createdAt) || now,
     updatedAt: now,
   }

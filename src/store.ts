@@ -1,10 +1,11 @@
 import { create } from 'zustand'
-import type { Banner, Clip, MediaAsset, Project, TrackId, Watermark } from './types'
+import type { Banner, Clip, LayoutSettings, MediaAsset, Project, TrackId, Watermark } from './types'
 import { TRACK_IDS, TRACK_META } from './types'
 import { clamp, round, uid } from './lib/utils'
 import { idb, LAST_PROJECT_KEY } from './lib/db'
 import { forgetMedia } from './lib/media'
 import { projectDuration } from './lib/render'
+import { LAYOUT_DEFAULTS } from './lib/layout'
 
 export type ToastKind = 'info' | 'success' | 'error'
 
@@ -30,7 +31,18 @@ export function createEmptyProject(): Project {
       A2: { label: TRACK_META.A2.label, muted: false, hidden: false },
     },
     clips: [],
-    watermark: { enabled: true, text: '그린섬', position: 'top-right' },
+    watermark: {
+      enabled: true,
+      text: '그린섬',
+      position: 'top-right',
+      logo: 'greensum',
+      size: 34,
+      opacity: 1,
+      badge: 'pill',
+      badgeOpacity: 0.92,
+      ink: 'color',
+    },
+    layout: { ...LAYOUT_DEFAULTS },
     banner: {
       enabled: false,
       topPct: 10,
@@ -74,6 +86,7 @@ interface EditorState {
   setProjectName: (name: string) => void
   setAspect: (width: number, height: number) => void
   setWatermark: (patch: Partial<Watermark>) => void
+  setLayout: (patch: Partial<LayoutSettings>) => void
   setBanner: (patch: Partial<Banner>) => void
   setTrackState: (track: TrackId, patch: Partial<{ muted: boolean; hidden: boolean }>) => void
 
@@ -171,8 +184,17 @@ export const useEditor = create<EditorState>((set, get) => ({
     const { project } = get()
     if (project.width === width && project.height === height) return
     get().beginHistory()
-    set({ project: { ...project, width, height, updatedAt: Date.now() } })
-    get().toastMsg(`화면 비율을 ${width}×${height}로 바꿨습니다`, 'info')
+    const layout = { ...LAYOUT_DEFAULTS, ...(project.layout ?? {}) }
+    const landscape = height > 0 && width / height > 1.15
+    let nextLayout = layout
+    let note = ''
+    if (landscape && (layout.mode === 'cover' || layout.mode === 'fit')) {
+      // 세로 영상을 가로로 옮길 때 검은 여백 대신 블러 배경을 기본으로 깐다.
+      nextLayout = { ...layout, mode: 'blur-fill' }
+      note = ' · 블러 배경 채움 적용'
+    }
+    set({ project: { ...project, width, height, layout: nextLayout, updatedAt: Date.now() } })
+    get().toastMsg(`화면 비율을 ${width}×${height}로 바꿨습니다${note}`, 'info')
   },
 
   setWatermark: (patch) => {
@@ -181,6 +203,17 @@ export const useEditor = create<EditorState>((set, get) => ({
       project: {
         ...project,
         watermark: { ...project.watermark, ...patch },
+        updatedAt: Date.now(),
+      },
+    })
+  },
+
+  setLayout: (patch) => {
+    const { project } = get()
+    set({
+      project: {
+        ...project,
+        layout: { ...LAYOUT_DEFAULTS, ...(project.layout ?? {}), ...patch },
         updatedAt: Date.now(),
       },
     })

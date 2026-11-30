@@ -2,6 +2,10 @@ import type { Clip, Project, TrackId } from '../types'
 import type { MediaElement } from './media'
 import { subtitleFontStack } from './fonts'
 import { renderKeyed } from './chroma'
+import { isLandscape, resolveLayout, resolveWatermark, stageAspectValue } from './layout'
+import type { LayoutSettings } from '../types'
+import { logoImage } from './logos'
+import type { LogoId } from './logos'
 
 export const FONT_STACK =
   '"Pretendard Variable", Pretendard, "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif'
@@ -58,6 +62,79 @@ function mediaReady(el: MediaElement): boolean {
   if (el instanceof HTMLImageElement) return el.complete && el.naturalWidth > 0
   if (el instanceof HTMLVideoElement) return el.readyState >= 2 && el.videoWidth > 0
   return true
+}
+
+/* ------------------------------------------------------------------ */
+/* 가로(16:9) 재해석 레이아웃 도우미                                    */
+/* ------------------------------------------------------------------ */
+
+interface Rect {
+  x: number
+  y: number
+  w: number
+  h: number
+}
+
+/** 비율을 유지한 채 프레임을 가득 채우는 사각형 (넘치는 부분은 잘림) */
+function coverRect(aspect: number, W: number, H: number, overscan = 1): Rect {
+  let w = W
+  let h = W / aspect
+  if (h < H) {
+    h = H
+    w = H * aspect
+  }
+  w *= overscan
+  h *= overscan
+  return { x: (W - w) / 2, y: (H - h) / 2, w, h }
+}
+
+/** 비율을 유지한 채 프레임 안에 들어가는 사각형 (남는 곳은 레터박스) */
+function containRect(aspect: number, W: number, H: number): Rect {
+  let w = W
+  let h = W / aspect
+  if (h > H) {
+    h = H
+    w = H * aspect
+  }
+  return { x: (W - w) / 2, y: (H - h) / 2, w, h }
+}
+
+let stageCanvas: HTMLCanvasElement | null = null
+let baseCanvas: HTMLCanvasElement | null = null
+
+function sizedCanvas(current: HTMLCanvasElement | null, w: number, h: number): HTMLCanvasElement {
+  const canvas = current ?? document.createElement('canvas')
+  if (canvas.width !== w) canvas.width = w
+  if (canvas.height !== h) canvas.height = h
+  return canvas
+}
+
+/** 현재 재생 헤드에 보이는 V1 원본의 비율 (없으면 null) */
+function sourceAspectAt(
+  project: Project,
+  elementFor: (clip: Clip) => MediaElement | null,
+  time: number,
+): number | null {
+  const clip = clipsAt(project, 'V1', time)[0]
+  if (!clip) return null
+  const el = clip.mediaId ? elementFor(clip) : null
+  if (el instanceof HTMLImageElement && el.naturalWidth > 0) return el.naturalWidth / el.naturalHeight
+  if (el instanceof HTMLVideoElement && el.videoWidth > 0) return el.videoWidth / el.videoHeight
+  return null
+}
+
+function stageAspectOf(
+  project: Project,
+  layout: LayoutSettings,
+  elementFor: (clip: Clip) => MediaElement | null,
+  time: number,
+): number {
+  const source = sourceAspectAt(project, elementFor, time)
+  if (layout.stageAspect === 'auto') return source ?? project.width / project.height
+  const fixed = stageAspectValue(layout.stageAspect) ?? 9 / 16
+  // 가로로 찍은 소스는 세로 틀에 억지로 넣지 않는다.
+  if (source && source > 1.05) return source
+  return fixed
 }
 
 function drawPlaceholder(
@@ -303,23 +380,21 @@ function drawTextClip(ctx: CanvasRenderingContext2D, clip: Clip, project: Projec
   ctx.restore()
 }
 
-function drawWatermark(ctx: CanvasRenderingContext2D, project: Project) {
+function drawTextWatermarkPill(ctx: CanvasRenderingContext2D, project: Project, text: string) {
   const W = project.width
   const H = project.height
   const unit = W / 1080
-  const text = project.watermark.text || '그린섬'
   const fontSize = 26 * unit
   const padX = 18 * unit
   const padY = 11 * unit
-  const margin = W * 0.045
 
-  ctx.save()
   ctx.font = `700 ${fontSize}px ${FONT_STACK}`
   const textW = ctx.measureText(text).width
   const dot = 9 * unit
   const boxW = textW + padX * 2 + dot * 2.2
   const boxH = fontSize + padY * 2
   const pos = project.watermark.position
+  const margin = W * 0.045
   const x = pos.includes('left') ? margin : W - margin - boxW
   const y = pos.includes('top') ? margin : H - margin - boxH
 
@@ -338,6 +413,80 @@ function drawWatermark(ctx: CanvasRenderingContext2D, project: Project) {
   ctx.fillStyle = '#f4f7f5'
   ctx.textBaseline = 'middle'
   ctx.fillText(text, x + padX + dot * 2.1, y + boxH / 2 + unit)
+}
+
+/** 워터마크 박스를 화면 네 모서리 중 하나에 붙인다. */
+function watermarkOrigin(
+  position: string,
+  W: number,
+  H: number,
+  boxW: number,
+  boxH: number,
+): { x: number; y: number } {
+  const margin = W * 0.045
+  return {
+    x: position.includes('left') ? margin : W - margin - boxW,
+    y: position.includes('top') ? margin : H - margin - boxH,
+  }
+}
+
+function drawWatermark(ctx: CanvasRenderingContext2D, project: Project) {
+  const wm = resolveWatermark(project.watermark)
+  if (!wm.enabled) return
+  const W = project.width
+  const H = project.height
+
+  ctx.save()
+  ctx.globalAlpha = Math.max(0, Math.min(1, wm.opacity))
+
+  if (wm.logo === 'text') {
+    drawTextWatermarkPill(ctx, project, wm.text || '그린섬')
+    ctx.restore()
+    return
+  }
+
+  const ids: LogoId[] = wm.logo === 'both' ? ['greensum', 'anisum'] : [wm.logo as LogoId]
+  const ink = wm.ink === 'light' ? 'light' : 'color'
+  const images = ids.map((id) => logoImage(id, ink))
+  // 이미지가 아직 준비되지 않았으면 이번 프레임은 건너뛰고 다음에 그린다.
+  if (images.some((img) => !img)) {
+    ctx.restore()
+    return
+  }
+
+  const targetW = Math.max(80, (wm.size / 100) * W)
+  const heights = images.map((img) => (targetW * img!.naturalHeight) / img!.naturalWidth)
+  const gap = targetW * 0.03
+  const totalH = heights.reduce((a, b) => a + b, 0) + gap * (images.length - 1)
+  const { x, y } = watermarkOrigin(wm.position, W, H, targetW, totalH)
+
+  if (wm.badge === 'pill') {
+    const padX = targetW * 0.05
+    const padY = Math.min(heights[0], totalH) * 0.36
+    const bx = x - padX
+    const by = y - padY
+    const bw = targetW + padX * 2
+    const bh = totalH + padY * 2
+    ctx.save()
+    ctx.shadowColor = 'rgba(0,0,0,0.30)'
+    ctx.shadowBlur = W * 0.014
+    ctx.shadowOffsetY = W * 0.0035
+    ctx.fillStyle = `rgba(255,255,255,${Math.max(0, Math.min(1, wm.badgeOpacity))})`
+    roundRect(ctx, bx, by, bw, bh, bh / 2)
+    ctx.fill()
+    ctx.restore()
+    ctx.strokeStyle = 'rgba(10,22,16,0.12)'
+    ctx.lineWidth = Math.max(1, W / 1400)
+    roundRect(ctx, bx, by, bw, bh, bh / 2)
+    ctx.stroke()
+  }
+
+  let cursor = y
+  images.forEach((img, index) => {
+    const h = heights[index]
+    ctx.drawImage(img!, x, cursor, targetW, h)
+    cursor += h + gap
+  })
   ctx.restore()
 }
 
@@ -411,15 +560,15 @@ function drawSafeZone(ctx: CanvasRenderingContext2D, project: Project) {
   ctx.restore()
 }
 
-/** Draws one composited frame of the project at `time` (seconds). */
-export function drawFrame(ctx: CanvasRenderingContext2D, opts: DrawOptions): void {
-  const { project, time, elementFor, showSafeZone, hints = true } = opts
-  const W = project.width
-  const H = project.height
-  ctx.save()
-  ctx.fillStyle = '#000000'
-  ctx.fillRect(0, 0, W, H)
-
+/** V1(바탕) → 배너 → V2(자막·오버레이) 순서로 한 화면을 그린다. */
+function drawStageContent(
+  ctx: CanvasRenderingContext2D,
+  project: Project,
+  time: number,
+  elementFor: (clip: Clip) => MediaElement | null,
+  hints: boolean,
+  layers: 'all' | 'base',
+): void {
   const v1 = clipsAt(project, 'V1', time)
   const v2 = clipsAt(project, 'V2', time)
 
@@ -443,7 +592,6 @@ export function drawFrame(ctx: CanvasRenderingContext2D, opts: DrawOptions): voi
     }
     if (el && mediaReady(el)) {
       drawMediaClip(ctx, clip, el, project, time)
-      // fade in/out for visual clips (quick dip to black on cut)
       return
     }
     if (clip.track === 'V1') {
@@ -454,11 +602,319 @@ export function drawFrame(ctx: CanvasRenderingContext2D, opts: DrawOptions): voi
   }
 
   for (const clip of v1) paint(clip)
+  if (layers === 'base') return
   drawBanner(ctx, project)
   for (const clip of v2) paint(clip)
+}
+
+function drawBlurBackdrop(
+  ctx: CanvasRenderingContext2D,
+  project: Project,
+  layout: LayoutSettings,
+  aspect: number,
+  time: number,
+  elementFor: (clip: Clip) => MediaElement | null,
+): void {
+  const W = project.width
+  const H = project.height
+  const bgW = 420
+  const bgH = Math.max(2, Math.round(bgW / aspect))
+  const bg = sizedCanvas(baseCanvas, bgW, bgH)
+  baseCanvas = bg
+  const bctx = bg.getContext('2d')
+  if (bctx) {
+    bctx.setTransform(1, 0, 0, 1, 0, 0)
+    bctx.fillStyle = '#05070a'
+    bctx.fillRect(0, 0, bgW, bgH)
+    const smallProject: Project = { ...project, width: bgW, height: bgH }
+    drawStageContent(bctx, smallProject, time, elementFor, false, 'base')
+  }
+
+  const cover = coverRect(aspect, W, H, 1.24)
+  ctx.save()
+  ctx.filter = `blur(${Math.max(2, (layout.blur * W) / 1920)}px) brightness(0.82) saturate(1.1)`
+  ctx.drawImage(bg, cover.x, cover.y, cover.w, cover.h)
+  ctx.restore()
+
+  const darken = Math.max(0, Math.min(0.85, layout.darken / 100))
+  if (darken > 0.005) {
+    ctx.fillStyle = `rgba(3,8,6,${darken})`
+    ctx.fillRect(0, 0, W, H)
+  }
+  const glow = ctx.createRadialGradient(W * 0.5, H * 0.5, H * 0.2, W * 0.5, H * 0.5, W * 0.75)
+  glow.addColorStop(0, 'rgba(34,197,94,0.06)')
+  glow.addColorStop(1, 'rgba(0,0,0,0.18)')
+  ctx.fillStyle = glow
+  ctx.fillRect(0, 0, W, H)
+}
+
+function drawSideBackdrop(ctx: CanvasRenderingContext2D, W: number, H: number): void {
+  const base = ctx.createLinearGradient(0, 0, W, H)
+  base.addColorStop(0, '#08120c')
+  base.addColorStop(0.55, '#050b08')
+  base.addColorStop(1, '#0a1710')
+  ctx.fillStyle = base
+  ctx.fillRect(0, 0, W, H)
+  const glow = ctx.createRadialGradient(W * 0.18, H * 0.1, 0, W * 0.18, H * 0.1, W * 0.7)
+  glow.addColorStop(0, 'rgba(34,197,94,0.12)')
+  glow.addColorStop(1, 'rgba(34,197,94,0)')
+  ctx.fillStyle = glow
+  ctx.fillRect(0, 0, W, H)
+}
+
+/** 영상이 놓이는 사각형 — 카드는 반대편에 놓인다. */
+function sideCardBox(aspect: number, cardSide: 'left' | 'right', W: number, H: number): Rect {
+  const pad = Math.min(W, H) * 0.045
+  let h = H - pad * 2
+  let w = h * aspect
+  const maxW = W * 0.52
+  if (w > maxW) {
+    w = maxW
+    h = w / aspect
+  }
+  const x = cardSide === 'left' ? W - pad - w : pad
+  return { x, y: (H - h) / 2, w, h }
+}
+
+function cardRectFor(box: Rect, cardSide: 'left' | 'right', W: number, H: number): Rect {
+  const pad = Math.min(W, H) * 0.045
+  const gap = Math.min(W, H) * 0.028
+  const full = H - pad * 2
+  const available =
+    cardSide === 'left' ? box.x - gap - pad : W - pad - (box.x + box.w + gap)
+  const w = Math.min(available, full * 1.05)
+  const x = cardSide === 'left' ? pad + Math.max(0, (available - w) / 2) : box.x + box.w + gap + Math.max(0, (available - w) / 2)
+  return { x, y: pad, w, h: full }
+}
+
+function drawWrappedBlock(
+  ctx: CanvasRenderingContext2D,
+  text: string,
+  x: number,
+  y: number,
+  maxWidth: number,
+  fontSize: number,
+  maxLines: number,
+  weight: number,
+  color: string,
+  lineHeightRatio = 1.26,
+): number {
+  ctx.fillStyle = color
+  ctx.textAlign = 'left'
+  ctx.textBaseline = 'alphabetic'
+  let size = fontSize
+  let lines: string[] = []
+  for (let i = 0; i < 16; i++) {
+    ctx.font = `${weight} ${Math.round(size)}px ${FONT_STACK}`
+    lines = wrapText(ctx, text, maxWidth)
+    if (lines.length <= maxLines || size <= 14) break
+    size *= 0.93
+  }
+  if (lines.length > maxLines) {
+    lines = lines.slice(0, maxLines)
+    const last = lines[maxLines - 1]
+    if (last.length > 2) lines[maxLines - 1] = `${last.slice(0, last.length - 1)}…`
+  }
+  const lineHeight = size * lineHeightRatio
+  lines.forEach((line, i) => ctx.fillText(line, x, y + lineHeight * (i + 0.78)))
+  return lines.length * lineHeight
+}
+
+function drawSideCard(
+  ctx: CanvasRenderingContext2D,
+  project: Project,
+  layout: LayoutSettings,
+  card: Rect,
+): void {
+  const wm = resolveWatermark(project.watermark)
+  const banner = project.banner
+  const title = (layout.cardTitle || banner?.title || project.name || '그린섬 쇼츠 스튜디오').trim()
+  const subtitle = (layout.cardSubtitle || banner?.subtitle || '').trim()
+  const radius = card.h * 0.032
+
+  ctx.save()
+  const grad = ctx.createLinearGradient(card.x, card.y, card.x + card.w, card.y + card.h)
+  grad.addColorStop(0, 'rgba(20,52,36,0.97)')
+  grad.addColorStop(0.55, 'rgba(11,30,21,0.97)')
+  grad.addColorStop(1, 'rgba(6,16,11,0.97)')
+  roundRect(ctx, card.x, card.y, card.w, card.h, radius)
+  ctx.fillStyle = grad
+  ctx.fill()
+  ctx.strokeStyle = 'rgba(255,255,255,0.10)'
+  ctx.lineWidth = Math.max(1, card.w / 620)
+  ctx.stroke()
+
+  ctx.save()
+  roundRect(ctx, card.x, card.y, card.w, card.h, radius)
+  ctx.clip()
+  const glow = ctx.createRadialGradient(
+    card.x + card.w * 0.92,
+    card.y + card.h * 0.04,
+    0,
+    card.x + card.w * 0.92,
+    card.y + card.h * 0.04,
+    card.w * 1.1,
+  )
+  glow.addColorStop(0, 'rgba(34,197,94,0.20)')
+  glow.addColorStop(1, 'rgba(34,197,94,0)')
+  ctx.fillStyle = glow
+  ctx.fillRect(card.x, card.y, card.w, card.h)
+  ctx.restore()
+
+  const padX = card.w * 0.085
+  const innerW = card.w - padX * 2
+  const left = card.x + padX
+
+  // 하단 로고 블록 먼저 계산
+  const logoIds: LogoId[] =
+    wm.logo === 'anisum' ? ['anisum'] : wm.logo === 'both' ? ['greensum', 'anisum'] : ['greensum']
+  const logoImages = logoIds.map((id) => logoImage(id, 'light'))
+  const logoW = innerW * (logoIds.length > 1 ? 0.58 : 0.7)
+  const logoHeights = logoImages.map((img) =>
+    img ? (logoW * img.naturalHeight) / img.naturalWidth : logoW / 7,
+  )
+  const logoGap = logoW * 0.04
+  const logoBlockH = logoHeights.reduce((a, b) => a + b, 0) + logoGap * (logoIds.length - 1)
+  const logoY = card.y + card.h - card.h * 0.085 - logoBlockH
+
+  let cursor = card.y + card.h * 0.135
+
+  // eyebrow
+  ctx.textAlign = 'left'
+  ctx.textBaseline = 'middle'
+  ctx.font = `700 ${Math.round(card.w * 0.030)}px ${FONT_STACK}`
+  ctx.fillStyle = '#8ef0b0'
+  ctx.fillText('목동 그린섬 · 애니섬', left, cursor)
+  cursor += card.h * 0.062
+
+  const titleHeight = drawWrappedBlock(
+    ctx,
+    title,
+    left,
+    cursor,
+    innerW,
+    card.w * 0.088,
+    3,
+    800,
+    '#f4f8f5',
+  )
+  cursor += titleHeight + card.h * 0.035
+
+  // accent bar
+  ctx.fillStyle = '#22c55e'
+  roundRect(ctx, left, cursor - card.h * 0.012, innerW * 0.14, Math.max(3, card.h * 0.006), card.h * 0.004)
+  ctx.fill()
+  cursor += card.h * 0.045
+
+  if (subtitle) {
+    const subtitleHeight = drawWrappedBlock(
+      ctx,
+      subtitle,
+      left,
+      cursor,
+      innerW,
+      card.w * 0.040,
+      3,
+      600,
+      '#b9f5ce',
+    )
+    cursor += subtitleHeight
+  }
+
+  // 로고 (카드가 어두우므로 화이트 버전)
+  let logoCursor = Math.max(logoY, cursor + card.h * 0.02)
+  logoImages.forEach((img, index) => {
+    const h = logoHeights[index]
+    if (img) ctx.drawImage(img, left, logoCursor, logoW, h)
+    else {
+      ctx.fillStyle = 'rgba(255,255,255,0.8)'
+      ctx.font = `700 ${Math.round(card.w * 0.034)}px ${FONT_STACK}`
+      ctx.textBaseline = 'middle'
+      ctx.fillText(logoIds[index] === 'anisum' ? '애니섬만화학원' : '그린섬미술학원', left, logoCursor + h / 2)
+    }
+    logoCursor += h + logoGap
+  })
+  ctx.restore()
+}
+
+/** Draws one composited frame of the project at `time` (seconds). */
+export function drawFrame(ctx: CanvasRenderingContext2D, opts: DrawOptions): void {
+  const { project, time, elementFor, showSafeZone, hints = true } = opts
+  const W = project.width
+  const H = project.height
+  const layout = resolveLayout(project)
+
+  ctx.save()
+  ctx.setTransform(1, 0, 0, 1, 0, 0)
+  ctx.globalAlpha = 1
+  ctx.filter = 'none'
+  ctx.fillStyle = '#05070a'
+  ctx.fillRect(0, 0, W, H)
+
+  if (!isLandscape(project)) {
+    drawStageContent(ctx, project, time, elementFor, hints, 'all')
+  } else {
+    const aspect = stageAspectOf(project, layout, elementFor, time)
+    const stageW = aspect <= 1 ? 1080 : 1920
+    const stageH = Math.max(2, Math.round(stageW / aspect))
+    const stage = sizedCanvas(stageCanvas, stageW, stageH)
+    stageCanvas = stage
+    const stageProject: Project = { ...project, width: stageW, height: stageH }
+    const sctx = stage.getContext('2d')
+    if (sctx) {
+      sctx.setTransform(1, 0, 0, 1, 0, 0)
+      sctx.clearRect(0, 0, stageW, stageH)
+      sctx.fillStyle = '#0a0f0c'
+      sctx.fillRect(0, 0, stageW, stageH)
+      drawStageContent(sctx, stageProject, time, elementFor, hints, 'all')
+      if (showSafeZone) drawSafeZone(sctx, stageProject)
+    }
+
+    if (layout.mode === 'blur-fill') {
+      drawBlurBackdrop(ctx, project, layout, aspect, time, elementFor)
+    } else if (layout.mode === 'side-card') {
+      drawSideBackdrop(ctx, W, H)
+    }
+
+    let box: Rect
+    if (layout.mode === 'cover') box = coverRect(aspect, W, H)
+    else if (layout.mode === 'side-card') box = sideCardBox(aspect, layout.side, W, H)
+    else box = containRect(aspect, W, H)
+
+    ctx.save()
+    ctx.imageSmoothingEnabled = true
+    ctx.imageSmoothingQuality = 'high'
+    if (layout.mode === 'side-card') {
+      const radius = Math.min(box.w, box.h) * 0.035
+      ctx.save()
+      ctx.shadowColor = 'rgba(0,0,0,0.55)'
+      ctx.shadowBlur = H * 0.04
+      ctx.shadowOffsetY = H * 0.012
+      roundRect(ctx, box.x, box.y, box.w, box.h, radius)
+      ctx.fillStyle = '#000000'
+      ctx.fill()
+      ctx.restore()
+      ctx.save()
+      roundRect(ctx, box.x, box.y, box.w, box.h, radius)
+      ctx.clip()
+      ctx.drawImage(stage, box.x, box.y, box.w, box.h)
+      ctx.restore()
+      ctx.strokeStyle = 'rgba(255,255,255,0.16)'
+      ctx.lineWidth = Math.max(1, W / 1800)
+      roundRect(ctx, box.x, box.y, box.w, box.h, radius)
+      ctx.stroke()
+    } else {
+      ctx.drawImage(stage, box.x, box.y, box.w, box.h)
+    }
+    ctx.restore()
+
+    if (layout.mode === 'side-card') {
+      drawSideCard(ctx, project, layout, cardRectFor(box, layout.side, W, H))
+    }
+  }
 
   if (project.watermark.enabled) drawWatermark(ctx, project)
-  if (showSafeZone) drawSafeZone(ctx, project)
+  if (showSafeZone && !isLandscape(project)) drawSafeZone(ctx, project)
   ctx.restore()
 }
 

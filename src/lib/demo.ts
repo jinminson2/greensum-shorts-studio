@@ -1,5 +1,6 @@
 import type { Clip, MediaAsset, Project } from '../types'
 import { TRACK_META } from '../types'
+import { LAYOUT_DEFAULTS } from './layout'
 import { uid } from './utils'
 
 /* ------------------------------------------------------------------ */
@@ -178,7 +179,18 @@ export function createDemoProject(): DemoBundle {
       A2: { label: TRACK_META.A2.label, muted: false, hidden: false },
     },
     clips,
-    watermark: { enabled: true, text: '그린섬', position: 'top-right' },
+    watermark: {
+      enabled: true,
+      text: '그린섬',
+      position: 'top-right',
+      logo: 'greensum',
+      size: 36,
+      opacity: 1,
+      badge: 'pill',
+      badgeOpacity: 0.92,
+      ink: 'color',
+    },
+    layout: { ...LAYOUT_DEFAULTS },
     createdAt: now,
     updatedAt: now,
   }

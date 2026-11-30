@@ -13,6 +13,7 @@ import {
 } from 'lucide-react'
 import { useEditor } from '../store'
 import { drawFrame, projectDuration } from '../lib/render'
+import { LAYOUT_LABELS, isLandscape, resolveLayout } from '../lib/layout'
 import { getMediaElement } from '../lib/media'
 import type { MediaElement } from '../lib/media'
 import { pauseAll, syncPlayback } from '../lib/playback'
@@ -153,6 +154,11 @@ export default function Monitor() {
         <span className="text-[11px] font-semibold uppercase tracking-wider text-studio-dim">프로그램 모니터</span>
         <span className="chip">{project.width}×{project.height}</span>
         <span className="chip">{project.fps} fps</span>
+        {isLandscape(project) && (
+          <span className="chip border-studio-green/40 text-studio-green" title="가로 재해석 레이아웃">
+            {LAYOUT_LABELS[resolveLayout(project).mode]}
+          </span>
+        )}
         <div className="ml-auto flex items-center gap-1">
           <button
             className={`btn h-6 px-2 text-[10.5px] ${showSafeZone ? 'border-studio-amber/60 text-studio-amber' : ''}`}

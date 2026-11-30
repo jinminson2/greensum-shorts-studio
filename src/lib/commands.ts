@@ -3,8 +3,9 @@
  * API 키 없이 즉시 동작하고, 모든 변경은 실행 취소(Ctrl+Z)로 되돌릴 수 있다.
  */
 import { useEditor } from '../store'
-import type { Clip, RegenTool, TrackId } from '../types'
+import type { Clip, LayoutMode, RegenTool, TrackId, Watermark, WatermarkPosition } from '../types'
 import { buildRegenPrompt } from './regenPrompt'
+import { LAYOUT_LABELS, isLandscape, resolveLayout, resolveWatermark } from './layout'
 import { round } from './utils'
 
 export type StudioPanel = 'stt' | 'bgm' | 'insert'
@@ -207,6 +208,99 @@ export function executeCommand(raw: string): CommandOutcome {
     if (Object.keys(patch).length) {
       store.setBanner(patch)
       return { ok: true, message: `타이틀 바: ${notes.join(' · ')}` }
+    }
+  }
+
+  /* ---------- 가로(16:9) 재해석 레이아웃 ---------- */
+  const wantsPortrait = /9\s*[:x×]\s*16|세로\s*(사이즈|비율|버전|영상|로)/.test(text)
+  const wantsLandscape =
+    !wantsPortrait &&
+    /16\s*[:x×]\s*9|가로\s*(사이즈|비율|버전|영상|로|로\s*다시)|유튜브\s*(사이즈|비율|용|영상|로)|와이드|landscape/i.test(text)
+  const wantsBlur = /블러|blur|흐리게|흐린\s*배경|배경\s*흐/.test(text)
+  const wantsCard = /사이드\s*카드|옆\s*카드|정보\s*카드|카드\s*레이아웃|카드\s*버전/.test(text)
+  const wantsFill = /꽉\s*채|가득\s*채|크롭|잘라서\s*채/.test(text) && !/블러/.test(text)
+  const wantsFit = /맞추기|레터박스|원래\s*비율로|기본\s*레이아웃/.test(text)
+
+  if (wantsBlur || wantsCard || wantsLandscape || wantsFill || wantsFit) {
+    const currentLayout = resolveLayout(store.project)
+    let mode: LayoutMode = currentLayout.mode
+    if (wantsCard) mode = 'side-card'
+    else if (wantsBlur) mode = 'blur-fill'
+    else if (wantsFill) mode = 'cover'
+    else if (wantsFit) mode = 'fit'
+
+    if (!isLandscape(store.project)) store.setAspect(1920, 1080)
+    store.setLayout({ mode })
+    const cardNote = mode === 'side-card' ? ' (카드 위치·제목은 오른쪽 인스펙터에서)' : ''
+    return {
+      ok: true,
+      message: `16:9 유튜브(1920×1080) · ${LAYOUT_LABELS[mode]} 레이아웃으로 바꿨습니다${cardNote}.`,
+    }
+  }
+
+  /* ---------- 아카데미 로고 워터마크 ---------- */
+  if (/워터마크|로고/i.test(text)) {
+    const current = resolveWatermark(store.project.watermark)
+    const patch: Partial<Watermark> = {}
+    const notes: string[] = []
+
+    if (/끄|빼|숨|없애|해제|지워/.test(text)) {
+      patch.enabled = false
+      notes.push('워터마크 끔')
+    } else {
+      if (/둘\s*다|둘다|두\s*개|모두/.test(text)) {
+        patch.enabled = true
+        patch.logo = 'both'
+        notes.push('그린섬 + 애니섬 둘 다')
+      } else if (/애니섬|애니\s*섬/.test(text)) {
+        patch.enabled = true
+        patch.logo = 'anisum'
+        notes.push('애니섬만화학원 로고')
+      } else if (/그린섬/.test(text)) {
+        patch.enabled = true
+        patch.logo = 'greensum'
+        notes.push('그린섬미술학원 로고')
+      } else if (/텍스트|글자/.test(text)) {
+        patch.enabled = true
+        patch.logo = 'text'
+        notes.push('텍스트 워터마크')
+      } else if (/워터마크|로고/.test(text)) {
+        patch.enabled = true
+        notes.push('워터마크 켬')
+      }
+    }
+
+    if (/알약|배지|흰\s*배경|화이트\s*배지|가독/.test(text)) {
+      patch.badge = 'pill'
+      notes.push('화이트 알약 배지')
+    } else if (/투명/.test(text) && /배지|배경/.test(text)) {
+      patch.badge = 'none'
+      notes.push('투명 배지')
+    }
+    if (/화이트\s*로고|흰\s*로고|하얀\s*로고/.test(text)) {
+      patch.ink = 'light'
+      notes.push('화이트 로고')
+    } else if (/원본\s*로고|원래\s*색|컬러\s*로고/.test(text)) {
+      patch.ink = 'color'
+      notes.push('원본 컬러 로고')
+    }
+    if (/크게|키워/.test(text)) {
+      patch.size = Math.min(80, current.size + 6)
+      notes.push(`크기 ${patch.size}%`)
+    } else if (/작게|줄여/.test(text)) {
+      patch.size = Math.max(12, current.size - 6)
+      notes.push(`크기 ${patch.size}%`)
+    }
+    if (/위|아래|상단|하단/.test(text) && /좌|왼|우|오른/.test(text)) {
+      const top = /위|상단/.test(text)
+      const left = /좌|왼/.test(text)
+      patch.position = `${top ? 'top' : 'bottom'}-${left ? 'left' : 'right'}` as WatermarkPosition
+      notes.push(top ? (left ? '좌상단' : '우상단') : left ? '좌하단' : '우하단')
+    }
+
+    if (Object.keys(patch).length) {
+      store.setWatermark(patch)
+      return { ok: true, message: `아카데미 워터마크: ${notes.join(' · ')}` }
     }
   }
 

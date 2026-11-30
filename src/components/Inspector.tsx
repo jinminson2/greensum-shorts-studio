@@ -15,13 +15,15 @@ import {
 } from 'lucide-react'
 import { useEditor } from '../store'
 import { TRACK_META } from '../types'
-import type { Clip } from '../types'
+import type { Clip, LayoutMode, WatermarkBadge, WatermarkLogo, WatermarkPosition } from '../types'
 import { clamp, round, shortTime } from '../lib/utils'
 import { probeFile } from '../lib/media'
 import { projectDuration } from '../lib/render'
 import { SUBTITLE_FONTS, SUBTITLE_PRESETS, subtitleFontStack } from '../lib/fonts'
 import { REGEN_PRESETS, buildRegenPrompt, regenToolName } from '../lib/regenPrompt'
 import { listCustomFonts } from '../lib/localFonts'
+import { LAYOUT_HINTS, LAYOUT_LABELS, isLandscape, resolveLayout, resolveWatermark } from '../lib/layout'
+import { logoUrl } from '../lib/logos'
 import LocalFontModal from './LocalFontModal'
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
@@ -99,6 +101,8 @@ export default function Inspector() {
   const deleteClip = useEditor((s) => s.deleteClip)
   const duplicateClip = useEditor((s) => s.duplicateClip)
   const setWatermark = useEditor((s) => s.setWatermark)
+  const setLayout = useEditor((s) => s.setLayout)
+  const setAspect = useEditor((s) => s.setAspect)
   const setBanner = useEditor((s) => s.setBanner)
   const setTime = useEditor((s) => s.setTime)
   const toastMsg = useEditor((s) => s.toastMsg)
@@ -110,6 +114,10 @@ export default function Inspector() {
   const [customFonts, setCustomFonts] = useState(() => listCustomFonts())
   const clip = project.clips.find((c) => c.id === selection) ?? null
   const asset = clip?.mediaId ? media.find((m) => m.id === clip.mediaId) : null
+  const wm = resolveWatermark(project.watermark)
+  const layout = resolveLayout(project)
+  const landscape = isLandscape(project)
+  const previewIds = wm.logo === 'both' ? (['greensum', 'anisum'] as const) : wm.logo === 'anisum' ? (['anisum'] as const) : (['greensum'] as const)
 
   if (!clip) {
     const duration = projectDuration(project)
@@ -119,36 +127,270 @@ export default function Inspector() {
           <span>프로젝트 설정</span>
           <span className="text-[9.5px] normal-case text-studio-dim/70">{shortTime(duration)}</span>
         </div>
-        <Section title="아카데미 워터마크">
-          <label className="flex items-center justify-between text-[11px] text-studio-text">
-            내보내기에 표시
-            <input
-              type="checkbox"
-              checked={project.watermark.enabled}
-              onChange={(e) => setWatermark({ enabled: e.target.checked })}
-              className="h-4 w-4 accent-[#22c55e]"
-            />
-          </label>
-          <Row label="문구">
-            <input
-              value={project.watermark.text}
-              onChange={(e) => setWatermark({ text: e.target.value })}
-              className="field"
-              maxLength={16}
-            />
-          </Row>
-          <Row label="위치">
+        <Section title="아카데미 로고 워터마크">
+          <Row label="표시">
             <select
-              value={project.watermark.position}
-              onChange={(e) => setWatermark({ position: e.target.value as typeof project.watermark.position })}
+              value={project.watermark.enabled ? wm.logo : 'off'}
+              onChange={(e) => {
+                const value = e.target.value
+                if (value === 'off') {
+                  setWatermark({ enabled: false })
+                  return
+                }
+                setWatermark({ enabled: true, logo: value as WatermarkLogo })
+              }}
               className="field"
             >
-              <option value="top-left">왼쪽 위</option>
-              <option value="top-right">오른쪽 위</option>
-              <option value="bottom-left">왼쪽 아래</option>
-              <option value="bottom-right">오른쪽 아래</option>
+              <option value="greensum">그린섬미술학원</option>
+              <option value="anisum">애니섬만화학원</option>
+              <option value="both">그린섬 + 애니섬 둘 다</option>
+              <option value="text">텍스트만</option>
+              <option value="off">끄기</option>
             </select>
           </Row>
+
+          {project.watermark.enabled && wm.logo !== 'text' && (
+            <>
+              <div
+                className={`flex items-center justify-center gap-2 rounded-md border border-studio-line bg-[#0b1210] px-2 py-2 ${
+                  wm.badge === 'pill' ? '' : ''
+                }`}
+              >
+                <div
+                  className={`flex max-w-full items-center justify-center gap-2 ${
+                    wm.badge === 'pill' ? 'rounded-full bg-white/90 px-3 py-1.5' : ''
+                  }`}
+                >
+                  {previewIds.map((id) => (
+                    <img
+                      key={id}
+                      src={logoUrl(id, wm.ink === 'light' ? 'light' : 'color')}
+                      alt={id}
+                      className="h-4 w-auto max-w-[120px] object-contain"
+                    />
+                  ))}
+                </div>
+              </div>
+
+              <Row label={`크기 ${Math.round(wm.size)}%`}>
+                <input
+                  type="range"
+                  min={12}
+                  max={80}
+                  value={Math.round(wm.size)}
+                  onChange={(e) => setWatermark({ size: Number(e.target.value) })}
+                />
+              </Row>
+              <Row label={`투명도 ${Math.round(wm.opacity * 100)}%`}>
+                <input
+                  type="range"
+                  min={20}
+                  max={100}
+                  value={Math.round(wm.opacity * 100)}
+                  onChange={(e) => setWatermark({ opacity: Number(e.target.value) / 100 })}
+                />
+              </Row>
+
+              <div>
+                <span className="label">위치</span>
+                <div className="grid grid-cols-4 gap-1">
+                  {([
+                    ['top-left', '좌상'],
+                    ['top-right', '우상'],
+                    ['bottom-left', '좌하'],
+                    ['bottom-right', '우하'],
+                  ] as Array<[WatermarkPosition, string]>).map(([value, label]) => (
+                    <button
+                      key={value}
+                      className={`btn h-7 px-1 text-[10px] ${
+                        wm.position === value ? 'border-studio-green/60 text-studio-green' : ''
+                      }`}
+                      onClick={() => setWatermark({ position: value })}
+                    >
+                      {label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div>
+                <span className="label">배경 배지</span>
+                <div className="grid grid-cols-2 gap-1">
+                  {([
+                    ['none', '투명'],
+                    ['pill', '반투명 화이트 알약'],
+                  ] as Array<[WatermarkBadge, string]>).map(([value, label]) => (
+                    <button
+                      key={value}
+                      className={`btn h-7 px-1 text-[10px] ${
+                        wm.badge === value ? 'border-studio-green/60 text-studio-green' : ''
+                      }`}
+                      onClick={() => setWatermark({ badge: value })}
+                    >
+                      {label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+              {wm.badge === 'pill' && (
+                <Row label={`배지 농도 ${Math.round(wm.badgeOpacity * 100)}%`}>
+                  <input
+                    type="range"
+                    min={30}
+                    max={100}
+                    value={Math.round(wm.badgeOpacity * 100)}
+                    onChange={(e) => setWatermark({ badgeOpacity: Number(e.target.value) / 100 })}
+                  />
+                </Row>
+              )}
+
+              <Row label="로고 색">
+                <select
+                  value={wm.ink}
+                  onChange={(e) => setWatermark({ ink: e.target.value as 'color' | 'light' })}
+                  className="field"
+                >
+                  <option value="color">원본 (어두운 글자)</option>
+                  <option value="light">화이트 (어두운 영상용)</option>
+                </select>
+              </Row>
+              <p className="text-[9px] leading-relaxed text-studio-dim/80">
+                로고는 투명 PNG라서 영상 위에 그대로 얹힙니다. 어두운 영상이라면 <b>화이트 알약</b> 배지나{' '}
+                <b>화이트 로고</b>를 고르면 글자가 또렷하게 보입니다.
+              </p>
+            </>
+          )}
+
+          {project.watermark.enabled && wm.logo === 'text' && (
+            <>
+              <Row label="문구">
+                <input
+                  value={project.watermark.text}
+                  onChange={(e) => setWatermark({ text: e.target.value })}
+                  className="field"
+                  maxLength={16}
+                />
+              </Row>
+              <Row label="위치">
+                <select
+                  value={project.watermark.position}
+                  onChange={(e) => setWatermark({ position: e.target.value as WatermarkPosition })}
+                  className="field"
+                >
+                  <option value="top-left">왼쪽 위</option>
+                  <option value="top-right">오른쪽 위</option>
+                  <option value="bottom-left">왼쪽 아래</option>
+                  <option value="bottom-right">오른쪽 아래</option>
+                </select>
+              </Row>
+            </>
+          )}
+        </Section>
+
+        <Section title="가로(16:9) 레이아웃 재해석">
+          {!landscape ? (
+            <>
+              <p className="text-[10px] leading-relaxed text-studio-dim">
+                지금은 세로 {project.width}×{project.height} 프로젝트입니다. 16:9로 바꾸면 세로 영상을
+                <b> 블러 배경</b>이나 <b>사이드 카드</b>로 다시 배치할 수 있습니다.
+              </p>
+              <button className="btn h-7 w-full text-[10.5px]" onClick={() => setAspect(1920, 1080)}>
+                <Monitor size={12} /> 16:9 유튜브(1920×1080)로 바꾸기
+              </button>
+            </>
+          ) : (
+            <>
+              <div className="grid grid-cols-2 gap-1">
+                {(['fit', 'cover', 'blur-fill', 'side-card'] as LayoutMode[]).map((mode) => (
+                  <button
+                    key={mode}
+                    className={`btn h-8 px-1 text-[10px] ${
+                      layout.mode === mode ? 'border-studio-green/60 text-studio-green' : ''
+                    }`}
+                    onClick={() => setLayout({ mode })}
+                  >
+                    {mode === 'blur-fill' ? '블러 배경 채움' : mode === 'side-card' ? '사이드 카드' : LAYOUT_LABELS[mode]}
+                  </button>
+                ))}
+              </div>
+              <p className="text-[9px] leading-relaxed text-studio-dim/80">{LAYOUT_HINTS[layout.mode]}</p>
+
+              {layout.mode === 'side-card' && (
+                <Row label="카드 위치">
+                  <select
+                    value={layout.side}
+                    onChange={(e) => setLayout({ side: e.target.value as 'left' | 'right' })}
+                    className="field"
+                  >
+                    <option value="left">왼쪽 (영상은 오른쪽)</option>
+                    <option value="right">오른쪽 (영상은 왼쪽)</option>
+                  </select>
+                </Row>
+              )}
+
+              {layout.mode === 'blur-fill' && (
+                <>
+                  <Row label={`블러 ${Math.round(layout.blur)}`}>
+                    <input
+                      type="range"
+                      min={4}
+                      max={80}
+                      value={Math.round(layout.blur)}
+                      onChange={(e) => setLayout({ blur: Number(e.target.value) })}
+                    />
+                  </Row>
+                  <Row label={`배경 어둡게 ${Math.round(layout.darken)}%`}>
+                    <input
+                      type="range"
+                      min={0}
+                      max={70}
+                      value={Math.round(layout.darken)}
+                      onChange={(e) => setLayout({ darken: Number(e.target.value) })}
+                    />
+                  </Row>
+                </>
+              )}
+
+              <Row label="영상 틀">
+                <select
+                  value={layout.stageAspect}
+                  onChange={(e) => setLayout({ stageAspect: e.target.value as typeof layout.stageAspect })}
+                  className="field"
+                >
+                  <option value="9:16">9:16 세로</option>
+                  <option value="4:5">4:5 피드</option>
+                  <option value="1:1">1:1 정사각</option>
+                  <option value="auto">원본 비율 따름</option>
+                </select>
+              </Row>
+
+              {layout.mode === 'side-card' && (
+                <>
+                  <div>
+                    <span className="label">카드 제목 (비우면 배너 제목)</span>
+                    <input
+                      value={layout.cardTitle}
+                      onChange={(e) => setLayout({ cardTitle: e.target.value })}
+                      className="field"
+                      placeholder={project.banner?.title || project.name}
+                    />
+                  </div>
+                  <div>
+                    <span className="label">카드 부제 (비우면 배너 서브 문구)</span>
+                    <input
+                      value={layout.cardSubtitle}
+                      onChange={(e) => setLayout({ cardSubtitle: e.target.value })}
+                      className="field"
+                      placeholder={project.banner?.subtitle || '2026 합격자 인터뷰'}
+                    />
+                  </div>
+                  <p className="text-[9px] leading-relaxed text-studio-dim/80">
+                    카드에는 아래 워터마크에서 고른 학원 로고가 함께 들어갑니다.
+                  </p>
+                </>
+              )}
+            </>
+          )}
         </Section>
 
         <Section title="상·하단 타이틀 바 (릴스 배너)">

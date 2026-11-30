@@ -15,6 +15,7 @@ import { hydrateMedia } from './lib/media'
 import { ingestFiles } from './lib/ingest'
 import { projectDuration } from './lib/render'
 import { preloadSubtitleFonts } from './lib/fonts'
+import { preloadLogos } from './lib/logos'
 import { restoreCustomFonts } from './lib/localFonts'
 import type { MediaAsset, Project } from './types'
 
@@ -62,6 +63,7 @@ export default function App() {
   useEffect(() => {
     void preloadSubtitleFonts().then(() => window.dispatchEvent(new Event('studio:redraw')))
     void restoreCustomFonts().then(() => window.dispatchEvent(new Event('studio:redraw')))
+    void preloadLogos(() => window.dispatchEvent(new Event('studio:redraw')))
   }, [])
 
   /* command bar / timeline can open panels from anywhere */
