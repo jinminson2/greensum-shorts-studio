@@ -25,6 +25,7 @@ export default function ExportOverlay({ open, onClose }: Props) {
   const project = useEditor((s) => s.project)
   const media = useEditor((s) => s.media)
   const setPlaying = useEditor((s) => s.setPlaying)
+  const setExporting = useEditor((s) => s.setExporting)
   const toastMsg = useEditor((s) => s.toastMsg)
 
   const [stage, setStage] = useState<Stage>('setup')
@@ -32,6 +33,7 @@ export default function ExportOverlay({ open, onClose }: Props) {
   const [quality, setQuality] = useState('high')
   const [progress, setProgress] = useState(0)
   const [elapsed, setElapsed] = useState(0)
+  const [note, setNote] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [result, setResult] = useState<ExportResult | null>(null)
   const [previewUrl, setPreviewUrl] = useState<string | null>(null)
@@ -70,6 +72,7 @@ export default function ExportOverlay({ open, onClose }: Props) {
     const canvas = canvasRef.current
     if (!canvas) return
     setPlaying(false)
+    setExporting(true)
     setStage('running')
     setProgress(0)
     setElapsed(0)
@@ -84,9 +87,10 @@ export default function ExportOverlay({ open, onClose }: Props) {
         fps,
         bitrate,
         signal: controller.signal,
-        onProgress: (p, t) => {
+        onProgress: (p, t, n) => {
           setProgress(p)
           setElapsed(t)
+          if (n) setNote(n)
         },
         drawFrame: (ctx, time) => {
           drawFrame(ctx, {
@@ -112,6 +116,7 @@ export default function ExportOverlay({ open, onClose }: Props) {
       setError(e instanceof Error ? e.message : '내보내기에 실패했습니다.')
       setStage('error')
     } finally {
+      setExporting(false)
       abortRef.current = null
     }
   }
@@ -203,7 +208,7 @@ export default function ExportOverlay({ open, onClose }: Props) {
           <div className="space-y-3 px-4 py-6">
             <div className="flex items-center justify-between text-[11.5px]">
               <span className="flex items-center gap-1.5 text-studio-text">
-                <Loader2 size={13} className="animate-spin text-studio-green" /> 녹화 중… 탭을 닫지 마세요
+                <Loader2 size={13} className="animate-spin text-studio-green" /> {note ?? '녹화 중… 탭을 닫지 마세요'}
               </span>
               <span className="font-mono tabular-nums text-studio-dim">
                 {shortTime(elapsed)} / {shortTime(duration)}

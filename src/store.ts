@@ -45,6 +45,7 @@ interface EditorState {
   pxPerSec: number
   showSafeZone: boolean
   hydrated: boolean
+  exporting: boolean
   savedAt: number | null
   saving: boolean
   past: Project[]
@@ -83,6 +84,7 @@ interface EditorState {
   loadProject: (project: Project, media: MediaAsset[], opts?: { keepHistory?: boolean }) => void
   markSaved: () => void
   setSaving: (saving: boolean) => void
+  setExporting: (exporting: boolean) => void
 }
 
 const HISTORY_LIMIT = 60
@@ -96,6 +98,7 @@ export const useEditor = create<EditorState>((set, get) => ({
   pxPerSec: 64,
   showSafeZone: false,
   hydrated: false,
+  exporting: false,
   savedAt: null,
   saving: false,
   past: [],
@@ -359,6 +362,7 @@ export const useEditor = create<EditorState>((set, get) => ({
 
   markSaved: () => set({ savedAt: Date.now(), saving: false }),
   setSaving: (saving) => set({ saving }),
+  setExporting: (exporting) => set({ exporting }),
 }))
 
 /* ------------------------------------------------------------------ */

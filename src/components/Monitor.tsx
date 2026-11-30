@@ -58,6 +58,11 @@ export default function Monitor() {
       }
       if (ctx) {
         const total = projectDuration(state.project)
+        if (state.exporting) {
+          // the exporter owns the media elements and its own canvas while recording
+          raf = requestAnimationFrame(loop)
+          return
+        }
         if (state.playing) {
           if (!wasPlayingRef.current) {
             wasPlayingRef.current = true
