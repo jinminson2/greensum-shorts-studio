@@ -787,21 +787,22 @@ function cardRectFor(box: Rect, cardSide: 'left' | 'right', W: number, H: number
   return { x, y: pad, w, h: full }
 }
 
-function drawWrappedBlock(
+interface TextPlan {
+  size: number
+  lines: string[]
+  lineHeight: number
+  height: number
+}
+
+function planBlock(
   ctx: CanvasRenderingContext2D,
   text: string,
-  x: number,
-  y: number,
   maxWidth: number,
   fontSize: number,
   maxLines: number,
   weight: number,
-  color: string,
   lineHeightRatio = 1.26,
-): number {
-  ctx.fillStyle = color
-  ctx.textAlign = 'left'
-  ctx.textBaseline = 'alphabetic'
+): TextPlan {
   let size = fontSize
   let lines: string[] = []
   for (let i = 0; i < 16; i++) {
@@ -816,8 +817,22 @@ function drawWrappedBlock(
     if (last.length > 2) lines[maxLines - 1] = `${last.slice(0, last.length - 1)}…`
   }
   const lineHeight = size * lineHeightRatio
-  lines.forEach((line, i) => ctx.fillText(line, x, y + lineHeight * (i + 0.78)))
-  return lines.length * lineHeight
+  return { size, lines, lineHeight, height: lines.length * lineHeight }
+}
+
+function paintBlock(
+  ctx: CanvasRenderingContext2D,
+  plan: TextPlan,
+  x: number,
+  top: number,
+  weight: number,
+  color: string,
+): void {
+  ctx.fillStyle = color
+  ctx.textAlign = 'left'
+  ctx.textBaseline = 'alphabetic'
+  ctx.font = `${weight} ${Math.round(plan.size)}px ${FONT_STACK}`
+  plan.lines.forEach((line, i) => ctx.fillText(line, x, top + plan.lineHeight * (i + 0.78)))
 }
 
 function drawSideCard(
@@ -877,52 +892,50 @@ function drawSideCard(
   const logoBlockH = logoHeights.reduce((a, b) => a + b, 0) + logoGap * (logoIds.length - 1)
   const logoY = card.y + card.h - card.h * 0.085 - logoBlockH
 
-  let cursor = card.y + card.h * 0.135
+  // 글자 블록을 미리 측정해서 남는 공간 가운데에 둔다.
+  const eyebrowSize = card.w * 0.030
+  const titlePlan = planBlock(ctx, title, innerW, card.w * 0.088, 3, 800)
+  const subtitlePlan = subtitle ? planBlock(ctx, subtitle, innerW, card.w * 0.040, 3, 600) : null
+  const accentH = Math.max(3, card.h * 0.006)
+  const gapEyebrow = card.h * 0.058
+  const gapTitle = card.h * 0.038
+  const gapSubtitle = card.h * 0.042
+  const textBlockH =
+    eyebrowSize +
+    gapEyebrow +
+    titlePlan.height +
+    gapTitle +
+    accentH +
+    gapSubtitle +
+    (subtitlePlan ? subtitlePlan.height : 0)
+  const topLimit = card.y + card.h * 0.11
+  const bottomLimit = logoY - card.h * 0.05
+  let cursor = topLimit + Math.max(0, (bottomLimit - topLimit - textBlockH) / 2)
 
   // eyebrow
   ctx.textAlign = 'left'
   ctx.textBaseline = 'middle'
-  ctx.font = `700 ${Math.round(card.w * 0.030)}px ${FONT_STACK}`
+  ctx.font = `700 ${Math.round(eyebrowSize)}px ${FONT_STACK}`
   ctx.fillStyle = '#8ef0b0'
-  ctx.fillText('목동 그린섬 · 애니섬', left, cursor)
-  cursor += card.h * 0.062
+  ctx.fillText('목동 그린섬 · 애니섬', left, cursor + eyebrowSize * 0.5)
+  cursor += eyebrowSize + gapEyebrow
 
-  const titleHeight = drawWrappedBlock(
-    ctx,
-    title,
-    left,
-    cursor,
-    innerW,
-    card.w * 0.088,
-    3,
-    800,
-    '#f4f8f5',
-  )
-  cursor += titleHeight + card.h * 0.035
+  paintBlock(ctx, titlePlan, left, cursor, 800, '#f4f8f5')
+  cursor += titlePlan.height + gapTitle
 
   // accent bar
   ctx.fillStyle = '#22c55e'
-  roundRect(ctx, left, cursor - card.h * 0.012, innerW * 0.14, Math.max(3, card.h * 0.006), card.h * 0.004)
+  roundRect(ctx, left, cursor, innerW * 0.14, accentH, accentH / 2)
   ctx.fill()
-  cursor += card.h * 0.045
+  cursor += accentH + gapSubtitle
 
-  if (subtitle) {
-    const subtitleHeight = drawWrappedBlock(
-      ctx,
-      subtitle,
-      left,
-      cursor,
-      innerW,
-      card.w * 0.040,
-      3,
-      600,
-      '#b9f5ce',
-    )
-    cursor += subtitleHeight
+  if (subtitlePlan) {
+    paintBlock(ctx, subtitlePlan, left, cursor, 600, '#b9f5ce')
+    cursor += subtitlePlan.height
   }
 
   // 로고 (카드가 어두우므로 화이트 버전)
-  let logoCursor = Math.max(logoY, cursor + card.h * 0.02)
+  let logoCursor = logoY
   logoImages.forEach((img, index) => {
     const h = logoHeights[index]
     if (img) ctx.drawImage(img, left, logoCursor, logoW, h)

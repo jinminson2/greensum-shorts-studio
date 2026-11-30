@@ -237,8 +237,8 @@ export function executeCommand(raw: string): CommandOutcome {
   const wantsFit = /맞추기|레터박스|원래\s*비율로|기본\s*레이아웃/.test(text)
 
   if (wantsBlur || wantsCard || wantsLandscape || wantsFill || wantsFit) {
-    const currentLayout = resolveLayout(store.project)
-    let mode: LayoutMode = currentLayout.mode
+    const current = resolveLayout(store.project)
+    let mode: LayoutMode = current.mode
     if (wantsCard) mode = 'side-card'
     else if (wantsBlur) mode = 'blur-fill'
     else if (wantsFill) mode = 'cover'
@@ -380,7 +380,7 @@ export function executeCommand(raw: string): CommandOutcome {
     const label = mode === 'mosaic' ? '모자이크' : mode === 'sticker' ? '캐릭터 스티커' : '블러'
     return {
       ok: true,
-      message: `${targets.length}개 컷 얼굴을 ${label}(으)로 가렸습니다. 클립을 선택해 인스펙터에서 위치·크기를 얼굴에 맞게 조정하세요.`,
+      message: `${targets.length}개 컷 얼굴을 ${label} 처리했습니다. 클립을 선택해 인스펙터에서 위치·크기를 얼굴에 맞게 조정하세요.`,
     }
   }
 
