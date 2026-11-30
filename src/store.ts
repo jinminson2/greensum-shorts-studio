@@ -1,5 +1,5 @@
 import { create } from 'zustand'
-import type { Clip, MediaAsset, Project, TrackId, Watermark } from './types'
+import type { Banner, Clip, MediaAsset, Project, TrackId, Watermark } from './types'
 import { TRACK_IDS, TRACK_META } from './types'
 import { clamp, round, uid } from './lib/utils'
 import { idb, LAST_PROJECT_KEY } from './lib/db'
@@ -31,6 +31,18 @@ export function createEmptyProject(): Project {
     },
     clips: [],
     watermark: { enabled: true, text: '그린섬', position: 'top-right' },
+    banner: {
+      enabled: false,
+      topPct: 10,
+      bottomPct: 14,
+      color: '#0B120E',
+      title: '목동 그린섬 미술학원',
+      titleColor: '#FFFFFF',
+      titleSize: 54,
+      subtitle: '2026 합격자 인터뷰',
+      subtitleColor: '#B9F5CE',
+      subtitleSize: 38,
+    },
     createdAt: now,
     updatedAt: now,
   }
@@ -62,6 +74,7 @@ interface EditorState {
   setProjectName: (name: string) => void
   setAspect: (width: number, height: number) => void
   setWatermark: (patch: Partial<Watermark>) => void
+  setBanner: (patch: Partial<Banner>) => void
   setTrackState: (track: TrackId, patch: Partial<{ muted: boolean; hidden: boolean }>) => void
 
   addMedia: (assets: MediaAsset[], blobs: Record<string, Blob>) => Promise<void>
@@ -171,6 +184,23 @@ export const useEditor = create<EditorState>((set, get) => ({
         updatedAt: Date.now(),
       },
     })
+  },
+
+  setBanner: (patch) => {
+    const { project } = get()
+    const base = project.banner ?? {
+      enabled: true,
+      topPct: 10,
+      bottomPct: 14,
+      color: '#0B120E',
+      title: '목동 그린섬 미술학원',
+      titleColor: '#FFFFFF',
+      titleSize: 54,
+      subtitle: '',
+      subtitleColor: '#B9F5CE',
+      subtitleSize: 38,
+    }
+    set({ project: { ...project, banner: { ...base, ...patch }, updatedAt: Date.now() } })
   },
 
   setTrackState: (track, patch) => {

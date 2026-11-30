@@ -341,6 +341,53 @@ function drawWatermark(ctx: CanvasRenderingContext2D, project: Project) {
   ctx.restore()
 }
 
+function drawBanner(ctx: CanvasRenderingContext2D, project: Project) {
+  const b = project.banner
+  if (!b?.enabled) return
+  const W = project.width
+  const H = project.height
+  const unit = W / 1080
+  const topH = Math.max(0, (b.topPct / 100) * H)
+  const botH = Math.max(0, (b.bottomPct / 100) * H)
+  if (topH + botH <= 0) return
+
+  ctx.save()
+  ctx.fillStyle = b.color
+  if (topH > 0) ctx.fillRect(0, 0, W, topH)
+  if (botH > 0) ctx.fillRect(0, H - botH, W, botH)
+
+  const accent = 3 * unit
+  ctx.fillStyle = 'rgba(34,197,94,0.85)'
+  if (topH > accent) ctx.fillRect(0, topH - accent, W, accent)
+  if (botH > accent) ctx.fillRect(0, H - botH, W, accent)
+
+  ctx.textAlign = 'center'
+  ctx.textBaseline = 'middle'
+
+  if (b.title && topH > 20) {
+    let size = b.titleSize * unit
+    ctx.font = `800 ${size}px ${subtitleFontStack(b.titleFont)}`
+    while (ctx.measureText(b.title).width > W * 0.9 && size > 14) {
+      size -= 2
+      ctx.font = `800 ${size}px ${subtitleFontStack(b.titleFont)}`
+    }
+    ctx.fillStyle = b.titleColor
+    ctx.fillText(b.title, W / 2, topH / 2)
+  }
+
+  if (b.subtitle && botH > 20) {
+    let size = b.subtitleSize * unit
+    ctx.font = `700 ${size}px ${subtitleFontStack(b.titleFont)}`
+    while (ctx.measureText(b.subtitle).width > W * 0.9 && size > 12) {
+      size -= 1.5
+      ctx.font = `700 ${size}px ${subtitleFontStack(b.titleFont)}`
+    }
+    ctx.fillStyle = b.subtitleColor
+    ctx.fillText(b.subtitle, W / 2, H - botH / 2)
+  }
+  ctx.restore()
+}
+
 function drawSafeZone(ctx: CanvasRenderingContext2D, project: Project) {
   const W = project.width
   const H = project.height
@@ -407,6 +454,7 @@ export function drawFrame(ctx: CanvasRenderingContext2D, opts: DrawOptions): voi
   }
 
   for (const clip of v1) paint(clip)
+  drawBanner(ctx, project)
   for (const clip of v2) paint(clip)
 
   if (project.watermark.enabled) drawWatermark(ctx, project)

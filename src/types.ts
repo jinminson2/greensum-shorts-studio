@@ -86,6 +86,22 @@ export interface TrackState {
   hidden: boolean
 }
 
+export interface Banner {
+  enabled: boolean
+  /** 상단 바 높이 (%) */
+  topPct: number
+  /** 하단 바 높이 (%) */
+  bottomPct: number
+  color: string
+  title: string
+  titleColor: string
+  titleSize: number
+  titleFont?: string
+  subtitle: string
+  subtitleColor: string
+  subtitleSize: number
+}
+
 export interface Watermark {
   enabled: boolean
   text: string
@@ -102,6 +118,7 @@ export interface Project {
   tracks: Record<TrackId, TrackState>
   clips: Clip[]
   watermark: Watermark
+  banner?: Banner
   createdAt: number
   updatedAt: number
 }

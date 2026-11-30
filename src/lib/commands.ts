@@ -146,6 +146,64 @@ export function executeCommand(raw: string): CommandOutcome {
   const store = useEditor.getState()
   const range = parseRange(text)
 
+  /* ---------- 상·하단 타이틀 바 ---------- */
+  if (/타이틀\s*바|배너|상단\s*바|하단\s*바|위아래\s*바|타이틀|서브\s*문구/.test(text)) {
+    const quoted = text.match(/['"“”‘’]([^'"“”‘’]+)['"“”‘’]/)
+    const banner = store.project.banner ?? {
+      enabled: true,
+      topPct: 10,
+      bottomPct: 14,
+      color: '#0B120E',
+      title: '',
+      titleColor: '#FFFFFF',
+      titleSize: 54,
+      subtitle: '',
+      subtitleColor: '#B9F5CE',
+      subtitleSize: 38,
+    }
+
+    if (/제목|타이틀/.test(text) && quoted && !/서브|문구/.test(text)) {
+      store.setBanner({ enabled: true, title: quoted[1] })
+      return { ok: true, message: `상단 제목을 "${quoted[1]}"(으)로 바꿨습니다.` }
+    }
+    if (/(서브|아래|하단)\s*(문구|글|텍스트)/.test(text) && quoted) {
+      store.setBanner({ enabled: true, subtitle: quoted[1] })
+      return { ok: true, message: `하단 문구를 "${quoted[1]}"(으)로 바꿨습니다.` }
+    }
+    if (/꺼|빼|숨|없애|해제/.test(text)) {
+      store.setBanner({ enabled: false })
+      return { ok: true, message: '타이틀 바를 껐습니다.' }
+    }
+    if (/길게|크게|늘려|두껍|넓게/.test(text)) {
+      const step = /조금|살짝|약간/.test(text) ? 2 : 4
+      const topOnly = /상단|위/.test(text) && !/하단|아래|위아래/.test(text)
+      const bottomOnly = /하단|아래/.test(text) && !/상단|위|위아래/.test(text)
+      store.setBanner({
+        enabled: true,
+        topPct: topOnly ? Math.min(30, banner.topPct + step) : bottomOnly ? banner.topPct : Math.min(30, banner.topPct + step),
+        bottomPct: bottomOnly
+          ? Math.min(35, banner.bottomPct + step)
+          : topOnly
+            ? banner.bottomPct
+            : Math.min(35, banner.bottomPct + step),
+      })
+      return { ok: true, message: `타이틀 바를 ${step}%p 더 길게 만들었습니다.` }
+    }
+    if (/짧게|줄여|얇게|작게/.test(text)) {
+      store.setBanner({ enabled: true, topPct: Math.max(0, banner.topPct - 3), bottomPct: Math.max(0, banner.bottomPct - 3) })
+      return { ok: true, message: '타이틀 바를 조금 줄였습니다.' }
+    }
+    const colorHit = COLORS.find((c) => c.test.test(text))
+    if (colorHit && /색|컬러/.test(text)) {
+      store.setBanner({ enabled: true, color: colorHit.color })
+      return { ok: true, message: `타이틀 바 색을 ${colorHit.label}으로 바꿨습니다.` }
+    }
+    if (/켜|넣|보이|표시|추가/.test(text)) {
+      store.setBanner({ enabled: true })
+      return { ok: true, message: '타이틀 바를 켰습니다. 프로젝트 설정에서 제목·높이를 조정하세요.' }
+    }
+  }
+
   /* ---------- 음성 → 자막 ---------- */
   if (/(자막|텍스트).*(자동|생성|뽑|만들)|음성.*자막|받아쓰기|stt/i.test(text)) {
     return { ok: true, message: '음성 → 자막 도구를 엽니다.', open: 'stt' }

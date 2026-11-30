@@ -99,6 +99,7 @@ export default function Inspector() {
   const deleteClip = useEditor((s) => s.deleteClip)
   const duplicateClip = useEditor((s) => s.duplicateClip)
   const setWatermark = useEditor((s) => s.setWatermark)
+  const setBanner = useEditor((s) => s.setBanner)
   const setTime = useEditor((s) => s.setTime)
   const toastMsg = useEditor((s) => s.toastMsg)
   const beginHistory = useEditor((s) => s.beginHistory)
@@ -148,6 +149,112 @@ export default function Inspector() {
               <option value="bottom-right">오른쪽 아래</option>
             </select>
           </Row>
+        </Section>
+
+        <Section title="상·하단 타이틀 바 (릴스 배너)">
+          <label className="flex items-center justify-between text-[11px] text-studio-text">
+            타이틀 바 표시
+            <input
+              type="checkbox"
+              checked={Boolean(project.banner?.enabled)}
+              onChange={(e) => setBanner({ enabled: e.target.checked })}
+              className="h-4 w-4 accent-[#22c55e]"
+            />
+          </label>
+          {project.banner?.enabled && (
+            <>
+              <Row label={`상단 높이 ${Math.round(project.banner.topPct)}%`}>
+                <input
+                  type="range"
+                  min={0}
+                  max={30}
+                  value={Math.round(project.banner.topPct)}
+                  onPointerDown={beginHistory}
+                  onChange={(e) => setBanner({ topPct: Number(e.target.value) })}
+                />
+              </Row>
+              <Row label={`하단 높이 ${Math.round(project.banner.bottomPct)}%`}>
+                <input
+                  type="range"
+                  min={0}
+                  max={35}
+                  value={Math.round(project.banner.bottomPct)}
+                  onPointerDown={beginHistory}
+                  onChange={(e) => setBanner({ bottomPct: Number(e.target.value) })}
+                />
+              </Row>
+              <Row label="바 색">
+                <div className="flex items-center gap-2">
+                  <input type="color" value={project.banner.color} onChange={(e) => setBanner({ color: e.target.value })} />
+                  <span className="text-[9.5px] text-studio-dim">{project.banner.color}</span>
+                </div>
+              </Row>
+              <div>
+                <span className="label">상단 제목</span>
+                <input
+                  value={project.banner.title}
+                  onChange={(e) => setBanner({ title: e.target.value })}
+                  className="field"
+                  placeholder="목동 그린섬 미술학원"
+                />
+              </div>
+              <div className="grid grid-cols-2 gap-2">
+                <label className="flex items-center gap-1.5 text-[10px] text-studio-dim">
+                  글자색
+                  <input type="color" value={project.banner.titleColor} onChange={(e) => setBanner({ titleColor: e.target.value })} />
+                </label>
+                <NumField
+                  value={project.banner.titleSize}
+                  step={2}
+                  min={16}
+                  max={120}
+                  onChange={(v) => setBanner({ titleSize: v })}
+                  onFocusStart={beginHistory}
+                  suffix="px"
+                />
+              </div>
+              <div>
+                <span className="label">하단 서브 문구</span>
+                <input
+                  value={project.banner.subtitle}
+                  onChange={(e) => setBanner({ subtitle: e.target.value })}
+                  className="field"
+                  placeholder="2026 합격자 인터뷰"
+                />
+              </div>
+              <div className="grid grid-cols-2 gap-2">
+                <label className="flex items-center gap-1.5 text-[10px] text-studio-dim">
+                  글자색
+                  <input type="color" value={project.banner.subtitleColor} onChange={(e) => setBanner({ subtitleColor: e.target.value })} />
+                </label>
+                <NumField
+                  value={project.banner.subtitleSize}
+                  step={2}
+                  min={12}
+                  max={90}
+                  onChange={(v) => setBanner({ subtitleSize: v })}
+                  onFocusStart={beginHistory}
+                  suffix="px"
+                />
+              </div>
+              <div>
+                <span className="label">바 폰트</span>
+                <select
+                  value={project.banner.titleFont ?? ''}
+                  onChange={(e) => setBanner({ titleFont: e.target.value || undefined })}
+                  className="field"
+                  style={{ fontFamily: subtitleFontStack(project.banner.titleFont) }}
+                >
+                  <option value="">프리텐다드 (기본)</option>
+                  {SUBTITLE_FONTS.filter((f) => f.id !== 'pretendard').map((font) => (
+                    <option key={font.id} value={font.family}>
+                      {font.label}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </>
+          )}
         </Section>
 
         <Section title="타임라인">
