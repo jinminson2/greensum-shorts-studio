@@ -890,9 +890,8 @@ function drawSideCard(
   )
   const logoGap = logoW * 0.04
   const logoBlockH = logoHeights.reduce((a, b) => a + b, 0) + logoGap * (logoIds.length - 1)
-  const logoY = card.y + card.h - card.h * 0.085 - logoBlockH
 
-  // 글자 블록을 미리 측정해서 남는 공간 가운데에 둔다.
+  // 글자 블록과 로고를 한 덩어리로 보고 카드 안에서 세로 가운데에 둔다.
   const eyebrowSize = card.w * 0.030
   const titlePlan = planBlock(ctx, title, innerW, card.w * 0.088, 3, 800)
   const subtitlePlan = subtitle ? planBlock(ctx, subtitle, innerW, card.w * 0.040, 3, 600) : null
@@ -900,6 +899,7 @@ function drawSideCard(
   const gapEyebrow = card.h * 0.058
   const gapTitle = card.h * 0.038
   const gapSubtitle = card.h * 0.042
+  const gapLogo = card.h * 0.085
   const textBlockH =
     eyebrowSize +
     gapEyebrow +
@@ -908,9 +908,11 @@ function drawSideCard(
     accentH +
     gapSubtitle +
     (subtitlePlan ? subtitlePlan.height : 0)
+  const groupH = textBlockH + gapLogo + logoBlockH
   const topLimit = card.y + card.h * 0.11
-  const bottomLimit = logoY - card.h * 0.05
-  let cursor = topLimit + Math.max(0, (bottomLimit - topLimit - textBlockH) / 2)
+  const bottomLimit = card.y + card.h - card.h * 0.085 - groupH
+  let cursor = Math.max(topLimit, topLimit + (bottomLimit - topLimit) * 0.5)
+  const logoY = cursor + textBlockH + gapLogo
 
   // eyebrow
   ctx.textAlign = 'left'
