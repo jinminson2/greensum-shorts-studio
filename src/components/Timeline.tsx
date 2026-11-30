@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { Eye, EyeOff, Plus, Scissors, Trash2, Volume2, VolumeX, ZoomIn } from 'lucide-react'
+import { Captions, Eye, EyeOff, Plus, Scissors, Trash2, Volume2, VolumeX, ZoomIn } from 'lucide-react'
 import { useEditor } from '../store'
 import { TRACK_IDS, TRACK_META } from '../types'
 import type { Clip, TrackId } from '../types'
@@ -237,6 +237,13 @@ export default function Timeline() {
         <button className="btn h-7 px-2 text-[11px]" onClick={() => addTextClip()} title="재생 헤드에 자막 클립 추가">
           <Plus size={12} /> 자막
         </button>
+        <button
+          className="btn h-7 px-2 text-[11px]"
+          onClick={() => window.dispatchEvent(new CustomEvent('studio:open', { detail: { panel: 'stt' } }))}
+          title="음성 → 자막 자동 생성"
+        >
+          <Captions size={12} /> 자막 자동
+        </button>
 
         <div className="mx-1 h-5 w-px bg-studio-line" />
 
@@ -417,6 +424,11 @@ export default function Timeline() {
 
                             <div className="flex items-center justify-between px-1 pb-0.5">
                               <span className="font-mono text-[8.5px] text-white/60">{clip.duration.toFixed(1)}s</span>
+                              {clip.regen && (
+                                <span className="rounded bg-studio-amber/85 px-1 text-[7.5px] font-bold text-[#1a1206]">
+                                  {clip.regen.tool === 'higgsfield' ? 'HF' : clip.regen.tool === 'gemini' ? 'GEM' : 'EL'} 재생성
+                                </span>
+                              )}
                               {clip.kenBurns !== 'none' && !isText && (
                                 <span className="rounded bg-black/40 px-1 text-[7.5px] font-semibold uppercase text-emerald-200/80">
                                   {clip.kenBurns.replace('-', ' ')}

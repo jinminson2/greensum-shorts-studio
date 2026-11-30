@@ -73,6 +73,11 @@ interface EditorState {
   deleteClip: (id: string) => void
   duplicateClip: (id: string) => void
   splitAtPlayhead: () => void
+  splitAtTimes: (times: number[], tracks?: TrackId[]) => void
+  deleteRange: (start: number, end: number, opts?: { ripple?: boolean; tracks?: TrackId[] }) => void
+  insertMediaAt: (mediaId: string, track: TrackId, start: number, end?: number) => void
+  markRegen: (ids: string[], payload: NonNullable<Clip['regen']>) => void
+  clearRegen: (ids: string[]) => void
   selectClip: (id: string | null) => void
 
   setTime: (t: number) => void
@@ -329,6 +334,177 @@ export const useEditor = create<EditorState>((set, get) => ({
     }
     set({ project: { ...project, clips, updatedAt: Date.now() }, selection: null })
     get().toastMsg(`${targets.length}개 클립을 잘랐습니다`, 'success')
+  },
+
+  splitAtTimes: (times, tracks) => {
+    const { project } = get()
+    const sorted = [...new Set(times.map((t) => round(t, 3)))].filter((t) => t > 0).sort((a, b) => a - b)
+    if (!sorted.length) return
+    const targetTracks = tracks ?? TRACK_IDS
+    let clips: Clip[] = [...project.clips]
+    let changed = 0
+    for (const t of sorted) {
+      const next: Clip[] = []
+      for (const clip of clips) {
+        const inTrack = targetTracks.includes(clip.track)
+        const inside = t > clip.start + 0.02 && t < clip.start + clip.duration - 0.02
+        if (!inTrack || !inside) {
+          next.push(clip)
+          continue
+        }
+        const offset = t - clip.start
+        next.push({ ...clip, duration: round(offset, 3) })
+        next.push({
+          ...clip,
+          id: uid('c'),
+          start: t,
+          duration: round(clip.duration - offset, 3),
+          inPoint: round(clip.inPoint + offset, 3),
+        })
+        changed++
+      }
+      clips = next
+    }
+    if (!changed) return
+    get().beginHistory()
+    set({ project: { ...project, clips, updatedAt: Date.now() } })
+  },
+
+  deleteRange: (start, end, opts) => {
+    const { selection } = get()
+    const from = round(Math.max(0, Math.min(start, end)), 3)
+    const to = round(Math.max(start, end), 3)
+    if (to - from < 0.05) {
+      get().toastMsg('삭제 구간이 너무 짧습니다', 'error')
+      return
+    }
+    const tracks = opts?.tracks ?? TRACK_IDS
+    const ripple = opts?.ripple ?? true
+    const state = get()
+    state.splitAtTimes([from, to], tracks)
+
+    const current = get().project
+    const keep: Clip[] = []
+    let removed = 0
+    for (const clip of current.clips) {
+      const inTrack = tracks.includes(clip.track)
+      const clipEnd = clip.start + clip.duration
+      const covered = inTrack && clip.start >= from - 0.02 && clipEnd <= to + 0.02
+      if (covered) {
+        removed++
+        continue
+      }
+      keep.push(clip)
+    }
+    const shift = ripple ? to - from : 0
+    const shifted = keep.map((clip) =>
+      ripple && clip.start >= to - 0.02 ? { ...clip, start: round(Math.max(0, clip.start - shift), 3) } : clip,
+    )
+    get().beginHistory()
+    set({
+      project: { ...current, clips: shifted, updatedAt: Date.now() },
+      selection: shifted.some((c) => c.id === selection) ? selection : null,
+    })
+    get().toastMsg(
+      `${from.toFixed(1)}~${to.toFixed(1)}초 ${removed}개 클립을 삭제했습니다${ripple ? ' (뒤 구간 당김)' : ''}`,
+      'success',
+    )
+  },
+
+  insertMediaAt: (mediaId, track, start, end) => {
+    const { media, project, currentTime } = get()
+    const asset = media.find((m) => m.id === mediaId)
+    if (!asset) return
+    if (!TRACK_META[track].accepts.includes(asset.kind)) {
+      get().toastMsg(`${TRACK_META[track].label} 트랙에 올릴 수 없는 형식입니다`, 'error')
+      return
+    }
+    const at = round(Math.max(0, start ?? currentTime), 3)
+    const replaceEnd = end !== undefined ? round(Math.max(at + 0.15, end), 3) : undefined
+    const natural = asset.kind === 'image' ? Math.max(1.2, replaceEnd ? replaceEnd - at : 4) : asset.duration || 4
+    const duration = replaceEnd ? round(Math.max(0.2, Math.min(natural, replaceEnd - at)), 3) : round(Math.min(natural, 60), 3)
+
+    if (replaceEnd) {
+      get().splitAtTimes([at, replaceEnd], [track])
+      const current = get().project
+      const kept = current.clips.filter(
+        (c) => !(c.track === track && c.start >= at - 0.02 && c.start + c.duration <= replaceEnd + 0.02),
+      )
+      const clip: Clip = {
+        id: uid('c'),
+        track,
+        name: asset.name,
+        mediaId: asset.id,
+        start: at,
+        duration,
+        inPoint: 0,
+        fit: 'cover',
+        scale: 100,
+        offsetX: 0,
+        offsetY: 0,
+        kenBurns: 'none',
+        volume: 1,
+        fadeIn: 0,
+        fadeOut: 0,
+        label: asset.name,
+      }
+      set({
+        project: { ...current, clips: [...kept, clip], updatedAt: Date.now() },
+        selection: clip.id,
+      })
+      get().toastMsg(`${at.toFixed(1)}~${replaceEnd.toFixed(1)}초 구간을 ${asset.name}(으)로 교체했습니다`, 'success')
+      return
+    }
+
+    get().beginHistory()
+    const clip: Clip = {
+      id: uid('c'),
+      track,
+      name: asset.name,
+      mediaId: asset.id,
+      start: at,
+      duration,
+      inPoint: 0,
+      fit: 'cover',
+      scale: 100,
+      offsetX: 0,
+      offsetY: 0,
+      kenBurns: asset.kind === 'image' ? 'zoom-in' : 'none',
+      volume: 1,
+      fadeIn: 0,
+      fadeOut: 0,
+      label: asset.name,
+    }
+    const pushed = project.clips.map((c) =>
+      c.track === track && c.start >= at - 0.02 ? { ...c, start: round(c.start + duration, 3) } : c,
+    )
+    set({ project: { ...project, clips: [...pushed, clip], updatedAt: Date.now() }, selection: clip.id })
+    get().toastMsg(`${at.toFixed(1)}초에 ${asset.name}을(를) 삽입했습니다`, 'success')
+  },
+
+  markRegen: (ids, payload) => {
+    const { project } = get()
+    if (!ids.length) return
+    get().beginHistory()
+    set({
+      project: {
+        ...project,
+        clips: project.clips.map((c) => (ids.includes(c.id) ? { ...c, regen: payload } : c)),
+        updatedAt: Date.now(),
+      },
+    })
+  },
+
+  clearRegen: (ids) => {
+    const { project } = get()
+    get().beginHistory()
+    set({
+      project: {
+        ...project,
+        clips: project.clips.map((c) => (ids.includes(c.id) ? { ...c, regen: undefined } : c)),
+        updatedAt: Date.now(),
+      },
+    })
   },
 
   selectClip: (id) => set({ selection: id }),

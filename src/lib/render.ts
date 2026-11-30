@@ -1,5 +1,7 @@
 import type { Clip, Project, TrackId } from '../types'
 import type { MediaElement } from './media'
+import { subtitleFontStack } from './fonts'
+import { renderKeyed } from './chroma'
 
 export const FONT_STACK =
   '"Pretendard Variable", Pretendard, "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif'
@@ -172,10 +174,37 @@ function drawMediaClip(
   const cx = W / 2 + (clip.offsetX / 100) * W + kx
   const cy = H / 2 + (clip.offsetY / 100) * H + ky
 
+  const brightness = clip.brightness ?? 100
+  const contrast = clip.contrast ?? 100
+  const saturation = clip.saturation ?? 100
+  const sharpness = clip.sharpness ?? 100
+  const graded = brightness !== 100 || contrast !== 100 || saturation !== 100
+  const key = clip.chromaKey
+  let source: CanvasImageSource = el as CanvasImageSource
+  let keyed = false
+  if (key?.enabled || sharpness !== 100) {
+    const keyedCanvas = renderKeyed(el as CanvasImageSource, iw, ih, {
+      keyColor: key?.color,
+      tolerance: key?.tolerance,
+      brightness,
+      contrast,
+      saturation,
+      sharpness,
+      keyEnabled: Boolean(key?.enabled),
+    })
+    if (keyedCanvas) {
+      source = keyedCanvas
+      keyed = true
+    }
+  }
+
   ctx.save()
   ctx.beginPath()
   ctx.rect(0, 0, W, H)
   ctx.clip()
+  if (!keyed && graded) {
+    ctx.filter = `brightness(${brightness}%) contrast(${contrast}%) saturate(${saturation}%)`
+  }
   if (clip.fadeIn > 0 || clip.fadeOut > 0) {
     const rel = Math.max(0, time - clip.start)
     let alpha = 1
@@ -184,7 +213,8 @@ function drawMediaClip(
     if (clip.fadeOut > 0 && remain < clip.fadeOut) alpha *= Math.max(0, remain / clip.fadeOut)
     ctx.globalAlpha = Math.max(0, Math.min(1, alpha))
   }
-  ctx.drawImage(el as CanvasImageSource, cx - dw / 2, cy - dh / 2, dw, dh)
+  ctx.drawImage(source, cx - dw / 2, cy - dh / 2, dw, dh)
+  if (!keyed && graded) ctx.filter = 'none'
   ctx.restore()
 }
 
@@ -225,8 +255,9 @@ function drawTextClip(ctx: CanvasRenderingContext2D, clip: Clip, project: Projec
   const fontSize = (clip.fontSize ?? 52) * unit
   const bold = clip.bold ?? true
   const maxWidth = W * 0.86
+  const fontStack = subtitleFontStack(clip.fontFamily)
   ctx.save()
-  ctx.font = `${bold ? 800 : 600} ${fontSize}px ${FONT_STACK}`
+  ctx.font = `${bold ? 800 : 600} ${fontSize}px ${fontStack}`
   ctx.textBaseline = 'middle'
   ctx.textAlign = clip.align === 'left' ? 'left' : clip.align === 'right' ? 'right' : 'center'
 
@@ -254,6 +285,11 @@ function drawTextClip(ctx: CanvasRenderingContext2D, clip: Clip, project: Projec
   }
 
   ctx.fillStyle = clip.textColor ?? '#ffffff'
+  if (clip.shadow) {
+    ctx.shadowColor = 'rgba(0,0,0,0.75)'
+    ctx.shadowBlur = fontSize * 0.4
+    ctx.shadowOffsetY = fontSize * 0.08
+  }
   if (clip.outline) {
     ctx.strokeStyle = 'rgba(0,0,0,0.72)'
     ctx.lineWidth = Math.max(2, fontSize * 0.09)

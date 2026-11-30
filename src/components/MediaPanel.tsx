@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import {
   Clapperboard,
   Film,
@@ -13,13 +13,14 @@ import { ACCEPT_ATTR } from '../lib/media'
 import { shortTime } from '../lib/utils'
 import { ingestFiles } from '../lib/ingest'
 import AIPanel from './AIPanel'
+import BgmPanel from './BgmPanel'
 import type { MediaAsset } from '../types'
 
 const kindIcon = (kind: MediaAsset['kind']) =>
   kind === 'video' ? <Film size={12} /> : kind === 'image' ? <ImageIcon size={12} /> : <Music size={12} />
 
 export default function MediaPanel() {
-  const [tab, setTab] = useState<'media' | 'ai'>('media')
+  const [tab, setTab] = useState<'media' | 'ai' | 'bgm'>('media')
   const [busy, setBusy] = useState(false)
   const [dragOver, setDragOver] = useState(false)
   const media = useEditor((s) => s.media)
@@ -29,6 +30,16 @@ export default function MediaPanel() {
   const currentTime = useEditor((s) => s.currentTime)
 
   const inputRef = useRef<HTMLInputElement>(null)
+
+  // 다른 패널(명령창 등)에서 특정 탭을 열 수 있게 한다
+  useEffect(() => {
+    const handler = (event: Event) => {
+      const detail = (event as CustomEvent<{ tab?: string }>).detail
+      if (detail?.tab === 'bgm' || detail?.tab === 'ai' || detail?.tab === 'media') setTab(detail.tab)
+    }
+    window.addEventListener('studio:tab', handler)
+    return () => window.removeEventListener('studio:tab', handler)
+  }, [])
 
   const ingest = async (files: FileList | File[]) => {
     setBusy(true)
@@ -49,12 +60,17 @@ export default function MediaPanel() {
         </button>
         <button className={`tab ${tab === 'ai' ? 'tab-active' : ''}`} onClick={() => setTab('ai')}>
           AI 컷 구성
-          <span className="ml-1 rounded bg-studio-green/15 px-1 py-px text-[9px] font-bold text-studio-green">NEW</span>
+        </button>
+        <button className={`tab ${tab === 'bgm' ? 'tab-active' : ''}`} onClick={() => setTab('bgm')}>
+          BGM
+          <span className="ml-1 rounded bg-studio-amber/20 px-1 py-px text-[9px] font-bold text-studio-amber">무료</span>
         </button>
       </div>
 
       {tab === 'ai' ? (
         <AIPanel />
+      ) : tab === 'bgm' ? (
+        <BgmPanel />
       ) : (
         <div className="flex min-h-0 flex-1 flex-col">
           <div

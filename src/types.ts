@@ -52,12 +52,33 @@ export interface Clip {
   align?: 'left' | 'center' | 'right'
   bold?: boolean
   outline?: boolean
+  shadow?: boolean
+  fontFamily?: string
+
+  /** 색감 보정 (%) */
+  brightness?: number
+  contrast?: number
+  saturation?: number
+  /** 선명도 (%) — 그림·데생 타임랩스에 유용 */
+  sharpness?: number
+  /** 그린스크린 제거 */
+  chromaKey?: { enabled: boolean; color?: string; tolerance?: number }
 
   // placeholder look (used when mediaId is null)
   bg?: string
   label?: string
   accent?: string
+
+  /** AI 재생성 요청 (Higgsfield/Gemini/ElevenLabs) — 배지와 프롬프트를 함께 보관 */
+  regen?: {
+    tool: RegenTool
+    prompt: string
+    at: number
+    duration?: number
+  }
 }
+
+export type RegenTool = 'higgsfield' | 'gemini' | 'elevenlabs'
 
 export interface TrackState {
   label: string

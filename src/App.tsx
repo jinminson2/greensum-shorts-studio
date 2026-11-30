@@ -6,15 +6,22 @@ import Monitor from './components/Monitor'
 import Inspector from './components/Inspector'
 import Timeline from './components/Timeline'
 import ExportOverlay from './components/ExportOverlay'
+import CommandBar from './components/CommandBar'
+import SttModal from './components/SttModal'
+import InsertMediaModal from './components/InsertMediaModal'
 import { scheduleAutosave, useEditor } from './store'
 import { idb, LAST_PROJECT_KEY } from './lib/db'
 import { hydrateMedia } from './lib/media'
 import { ingestFiles } from './lib/ingest'
 import { projectDuration } from './lib/render'
+import { preloadSubtitleFonts } from './lib/fonts'
+import { restoreCustomFonts } from './lib/localFonts'
 import type { MediaAsset, Project } from './types'
 
 export default function App() {
   const [exportOpen, setExportOpen] = useState(false)
+  const [panel, setPanel] = useState<'stt' | 'insert' | null>(null)
+  const [panelRange, setPanelRange] = useState<{ start: number; end: number } | undefined>(undefined)
   const [dropActive, setDropActive] = useState(false)
   const [hydrated, setHydrated] = useState(false)
   const dragCounter = useRef(0)
@@ -49,6 +56,28 @@ export default function App() {
     return () => {
       cancelled = true
     }
+  }, [])
+
+  /* webfonts for subtitles: built-in CDN fonts + fonts the user loaded previously */
+  useEffect(() => {
+    void preloadSubtitleFonts().then(() => window.dispatchEvent(new Event('studio:redraw')))
+    void restoreCustomFonts().then(() => window.dispatchEvent(new Event('studio:redraw')))
+  }, [])
+
+  /* command bar / timeline can open panels from anywhere */
+  useEffect(() => {
+    const handler = (event: Event) => {
+      const detail = (event as CustomEvent<{ panel?: 'stt' | 'bgm' | 'insert'; range?: { start: number; end: number } }>).detail
+      if (!detail?.panel) return
+      if (detail.panel === 'bgm') {
+        window.dispatchEvent(new CustomEvent('studio:tab', { detail: { tab: 'bgm' } }))
+        return
+      }
+      setPanelRange(detail.range)
+      setPanel(detail.panel)
+    }
+    window.addEventListener('studio:open', handler)
+    return () => window.removeEventListener('studio:open', handler)
   }, [])
 
   /* autosave on every project/media change */
@@ -169,7 +198,19 @@ export default function App() {
 
       <div className="flex min-h-0 flex-1">
         <MediaPanel />
-        <Monitor />
+        <div className="flex min-w-0 flex-1 flex-col">
+          <Monitor />
+          <CommandBar
+            onOpenPanel={(next, range) => {
+              if (next === 'bgm') {
+                window.dispatchEvent(new CustomEvent('studio:tab', { detail: { tab: 'bgm' } }))
+                return
+              }
+              setPanelRange(range)
+              setPanel(next)
+            }}
+          />
+        </div>
         <Inspector />
       </div>
 
@@ -218,6 +259,22 @@ export default function App() {
       )}
 
       <ExportOverlay open={exportOpen} onClose={() => setExportOpen(false)} />
+      <SttModal
+        open={panel === 'stt'}
+        range={panelRange}
+        onClose={() => {
+          setPanel(null)
+          setPanelRange(undefined)
+        }}
+      />
+      <InsertMediaModal
+        open={panel === 'insert'}
+        range={panelRange}
+        onClose={() => {
+          setPanel(null)
+          setPanelRange(undefined)
+        }}
+      />
     </div>
   )
 }

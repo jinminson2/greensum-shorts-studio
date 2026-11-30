@@ -1,4 +1,4 @@
-import { useRef } from 'react'
+import { useRef, useState } from 'react'
 import {
   AlignCenter,
   AlignLeft,
@@ -7,6 +7,7 @@ import {
   Copy,
   Film,
   Image as ImageIcon,
+  Monitor,
   Music,
   Replace,
   Trash2,
@@ -18,6 +19,10 @@ import type { Clip } from '../types'
 import { clamp, round, shortTime } from '../lib/utils'
 import { probeFile } from '../lib/media'
 import { projectDuration } from '../lib/render'
+import { SUBTITLE_FONTS, SUBTITLE_PRESETS, subtitleFontStack } from '../lib/fonts'
+import { REGEN_PRESETS, buildRegenPrompt, regenToolName } from '../lib/regenPrompt'
+import { listCustomFonts } from '../lib/localFonts'
+import LocalFontModal from './LocalFontModal'
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
@@ -100,6 +105,8 @@ export default function Inspector() {
   const addMedia = useEditor((s) => s.addMedia)
 
   const replaceRef = useRef<HTMLInputElement>(null)
+  const [fontModalOpen, setFontModalOpen] = useState(false)
+  const [customFonts, setCustomFonts] = useState(() => listCustomFonts())
   const clip = project.clips.find((c) => c.id === selection) ?? null
   const asset = clip?.mediaId ? media.find((m) => m.id === clip.mediaId) : null
 
@@ -338,6 +345,122 @@ export default function Inspector() {
         </Section>
       )}
 
+      {acceptsMedia && (
+        <Section title="색감 · 크로마키">
+          <div className="grid grid-cols-2 gap-1">
+            <button
+              className="btn h-6 px-1 text-[9.5px]"
+              onClick={() => patch({ brightness: 108, contrast: 106, saturation: 112 }, true)}
+              title="인터뷰·작품 사진을 화사하게"
+            >
+              ✨ 인터뷰 화사하게
+            </button>
+            <button
+              className="btn h-6 px-1 text-[9.5px]"
+              onClick={() => patch({ brightness: 102, contrast: 118, saturation: 104, sharpness: 160 }, true)}
+              title="데생·그림 타임랩스처럼 선을 살릴 때"
+            >
+              ✏️ 그림 또렷하게
+            </button>
+            <button
+              className="btn col-span-2 h-6 px-1 text-[9.5px]"
+              onClick={() => patch({ brightness: 100, contrast: 100, saturation: 100, sharpness: 100 }, true)}
+            >
+              보정 초기화
+            </button>
+          </div>
+          <Row label={`밝기 ${Math.round(clip.brightness ?? 100)}%`}>
+            <input
+              type="range"
+              min={40}
+              max={170}
+              value={Math.round(clip.brightness ?? 100)}
+              onPointerDown={beginHistory}
+              onChange={(e) => patch({ brightness: Number(e.target.value) })}
+            />
+          </Row>
+          <Row label={`대비 ${Math.round(clip.contrast ?? 100)}%`}>
+            <input
+              type="range"
+              min={40}
+              max={180}
+              value={Math.round(clip.contrast ?? 100)}
+              onPointerDown={beginHistory}
+              onChange={(e) => patch({ contrast: Number(e.target.value) })}
+            />
+          </Row>
+          <Row label={`채도 ${Math.round(clip.saturation ?? 100)}%`}>
+            <input
+              type="range"
+              min={0}
+              max={200}
+              value={Math.round(clip.saturation ?? 100)}
+              onPointerDown={beginHistory}
+              onChange={(e) => patch({ saturation: Number(e.target.value) })}
+            />
+          </Row>
+          <Row label={`선명도 ${Math.round(clip.sharpness ?? 100)}%`}>
+            <input
+              type="range"
+              min={100}
+              max={220}
+              value={Math.round(clip.sharpness ?? 100)}
+              onPointerDown={beginHistory}
+              onChange={(e) => patch({ sharpness: Number(e.target.value) })}
+            />
+          </Row>
+
+          <label className="flex items-center justify-between rounded-md border border-studio-line2 bg-[#0e1216] px-2 py-1.5 text-[10.5px]">
+            <span className="flex items-center gap-1.5">
+              🟩 크로마키 (그린스크린 제거)
+            </span>
+            <input
+              type="checkbox"
+              checked={Boolean(clip.chromaKey?.enabled)}
+              onChange={(e) =>
+                patch({ chromaKey: { enabled: e.target.checked, color: clip.chromaKey?.color ?? '#00B140', tolerance: clip.chromaKey?.tolerance ?? 35 } }, true)
+              }
+              className="h-4 w-4 accent-[#22c55e]"
+            />
+          </label>
+          {clip.chromaKey?.enabled && (
+            <>
+              <Row label={`민감도 ${Math.round(clip.chromaKey.tolerance ?? 35)}%`}>
+                <input
+                  type="range"
+                  min={5}
+                  max={90}
+                  value={Math.round(clip.chromaKey.tolerance ?? 35)}
+                  onPointerDown={beginHistory}
+                  onChange={(e) =>
+                    patch({ chromaKey: { ...clip.chromaKey!, enabled: true, tolerance: Number(e.target.value) } })
+                  }
+                />
+              </Row>
+              <div className="flex items-center gap-2">
+                <span className="text-[10px] text-studio-dim">키 색</span>
+                {[
+                  { label: '초록', color: '#00B140' },
+                  { label: '파랑', color: '#0047BB' },
+                ].map((c) => (
+                  <button
+                    key={c.label}
+                    className={`h-5 w-10 rounded border ${ (clip.chromaKey?.color ?? '#00B140') === c.color ? 'border-white' : 'border-black/40'}`}
+                    style={{ backgroundColor: c.color }}
+                    title={c.label}
+                    onClick={() => patch({ chromaKey: { ...clip.chromaKey!, enabled: true, color: c.color } }, true)}
+                  />
+                ))}
+              </div>
+            </>
+          )}
+          <p className="text-[9px] leading-relaxed text-studio-dim/80">
+            초록 천 뒤에서 찍은 인터뷰를 <b>V2</b>에 올리면 아래 V1(작품·학원 배경) 위로 투명하게 합성됩니다.
+            민감도를 올릴수록 초록이 더 많이 지워집니다.
+          </p>
+        </Section>
+      )}
+
       {isText && (
         <Section title="자막">
           <textarea
@@ -348,6 +471,89 @@ export default function Inspector() {
             className="field resize-none text-[12px] leading-relaxed"
             placeholder="자막 내용 (Enter로 줄바꿈)"
           />
+          <div>
+            <span className="label">폰트 (무료 상업용)</span>
+            <select
+              value={clip.fontFamily ?? ''}
+              onChange={(e) => {
+                const family = e.target.value || undefined
+                patch({ fontFamily: family }, true)
+                if (family) {
+                  document.fonts
+                    .load(`700 52px "${family}"`)
+                    .then(() => window.dispatchEvent(new Event('studio:redraw')))
+                    .catch(() => undefined)
+                }
+              }}
+              className="field"
+              style={{ fontFamily: subtitleFontStack(clip.fontFamily) }}
+            >
+              <option value="">프리텐다드 (기본)</option>
+              <optgroup label="귀여운 · 아기자기">
+                {SUBTITLE_FONTS.filter((f) => f.vibe === 'cute').map((font) => (
+                  <option key={font.id} value={font.family}>
+                    {font.label}
+                  </option>
+                ))}
+              </optgroup>
+              <optgroup label="임팩트 · 후킹">
+                {SUBTITLE_FONTS.filter((f) => f.vibe === 'impact').map((font) => (
+                  <option key={font.id} value={font.family}>
+                    {font.label}
+                  </option>
+                ))}
+              </optgroup>
+              <optgroup label="깔끔 · 차분">
+                {SUBTITLE_FONTS.filter((f) => f.vibe === 'clean' || f.vibe === 'calm').map((font) => (
+                  <option key={font.id} value={font.family}>
+                    {font.label}
+                  </option>
+                ))}
+              </optgroup>
+              {customFonts.length > 0 && (
+                <optgroup label="내 PC 폰트">
+                  {customFonts.map((font) => (
+                    <option key={font.family} value={font.family}>
+                      {font.label}
+                    </option>
+                  ))}
+                </optgroup>
+              )}
+            </select>
+            <div className="mt-1 flex gap-1">
+              <button className="btn h-6 flex-1 px-1 text-[9.5px]" onClick={() => setFontModalOpen(true)}>
+                <Monitor size={10} /> 내 PC 폰트 불러오기
+              </button>
+              <span className="flex h-6 items-center rounded border border-studio-line2 px-1.5 text-[9px] text-studio-dim">
+                {SUBTITLE_FONTS.length + customFonts.length}종
+              </span>
+            </div>
+          </div>
+
+          <div>
+            <span className="label">스타일 프리셋 (1탭)</span>
+            <div className="grid grid-cols-2 gap-1">
+              {SUBTITLE_PRESETS.map((preset) => (
+                <button
+                  key={preset.id}
+                  className="btn h-7 justify-start px-1.5 text-[9.5px]"
+                  onClick={() => {
+                    patch(preset.patch as Partial<Clip>, true)
+                    const family = preset.patch.fontFamily as string | undefined
+                    if (family) {
+                      document.fonts
+                        .load(`700 52px "${family}"`)
+                        .then(() => window.dispatchEvent(new Event('studio:redraw')))
+                        .catch(() => undefined)
+                    }
+                  }}
+                >
+                  <span>{preset.emoji}</span> {preset.label}
+                </button>
+              ))}
+            </div>
+          </div>
+
           <div className="grid grid-cols-2 gap-2">
             <div>
               <span className="label">글자 크기</span>
@@ -409,6 +615,12 @@ export default function Inspector() {
             >
               외곽선
             </button>
+            <button
+              className={`btn h-7 flex-1 text-[10px] ${clip.shadow ? 'border-studio-green/60 text-studio-green' : ''}`}
+              onClick={() => patch({ shadow: !clip.shadow }, true)}
+            >
+              그림자
+            </button>
           </div>
         </Section>
       )}
@@ -435,6 +647,56 @@ export default function Inspector() {
               <NumField value={clip.fadeOut} step={0.1} min={0} max={clip.duration} onChange={(v) => patch({ fadeOut: v })} onFocusStart={beginHistory} suffix="초" />
             </div>
           </div>
+        </Section>
+      )}
+
+      {clip.regen && (
+        <Section title={`AI 재생성 · ${regenToolName(clip.regen.tool)}`}>
+          <div className="flex flex-wrap gap-1">
+            {REGEN_PRESETS.map((preset) => (
+              <button
+                key={preset.id}
+                className="btn h-6 px-1.5 text-[9px]"
+                title={`${preset.instruction.slice(0, 90)}…`}
+                onClick={() => {
+                  const next = buildRegenPrompt(clip, project, clip.regen!.tool, preset.id)
+                  updateClip(clip.id, { regen: { ...clip.regen!, prompt: next, at: Date.now() } }, { history: true })
+                  toastMsg(`프롬프트를 "${preset.label}" 버전으로 바꿨습니다`, 'success')
+                }}
+              >
+                {preset.emoji} {preset.label}
+              </button>
+            ))}
+          </div>
+          <textarea
+            value={clip.regen.prompt}
+            onChange={(e) => updateClip(clip.id, { regen: { ...clip.regen!, prompt: e.target.value } }, { history: false })}
+            rows={7}
+            className="field resize-none font-mono text-[9.5px] leading-relaxed"
+            spellCheck={false}
+          />
+          <div className="flex gap-1.5">
+            <button
+              className="btn flex-1"
+              onClick={async () => {
+                try {
+                  await navigator.clipboard.writeText(clip.regen!.prompt)
+                  toastMsg('프롬프트를 복사했습니다 — Higgsfield에 붙여넣으세요', 'success')
+                } catch {
+                  toastMsg('복사 권한이 없습니다. 프롬프트를 직접 선택해 복사해 주세요.', 'error')
+                }
+              }}
+            >
+              <Copy size={12} /> 프롬프트 복사
+            </button>
+            <button className="btn flex-1" onClick={() => replaceRef.current?.click()}>
+              <Replace size={12} /> 새 파일로 교체
+            </button>
+          </div>
+          <p className="text-[9px] leading-relaxed text-studio-dim/80">
+            {clip.regen.duration?.toFixed(1)}초 · {project.width}×{project.height} 기준으로 만든 프롬프트입니다.
+            Higgsfield에서 이 프롬프트로 다시 만들고, 완성 파일을 <b>새 파일로 교체</b>로 넣으면 구간·자막은 그대로 유지됩니다.
+          </p>
         </Section>
       )}
 
@@ -466,6 +728,16 @@ export default function Inspector() {
           교체해도 시작 위치·자막·모션 설정은 그대로 유지됩니다.
         </p>
       </Section>
+
+      <LocalFontModal
+        open={fontModalOpen}
+        onClose={() => setFontModalOpen(false)}
+        onPick={(family) => {
+          setCustomFonts(listCustomFonts())
+          patch({ fontFamily: family }, true)
+          window.dispatchEvent(new Event('studio:redraw'))
+        }}
+      />
     </aside>
   )
 }

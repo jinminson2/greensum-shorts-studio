@@ -292,8 +292,12 @@ export async function exportMp4WebCodecs(options: ExportOptions): Promise<Export
     el.pause()
     setElementGain(el, 0)
   }
-  await reader?.cancel().catch(() => undefined)
-  await pump
+  // MediaStreamTrackProcessor's reader can leave cancel()/read() pending forever;
+  // the encoders already hold everything we need, so never block on it.
+  const timed = <T>(p: Promise<T>, ms: number) =>
+    Promise.race([p.catch(() => undefined), new Promise<undefined>((r) => setTimeout(r, ms))])
+  await timed(reader?.cancel() ?? Promise.resolve(), 600)
+  await timed(pump, 600)
 
   if (signal.aborted) {
     videoEncoder.close()

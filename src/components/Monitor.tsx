@@ -133,6 +133,17 @@ export default function Monitor() {
     seekUntilRef.current = performance.now() + 320
   }, [project, currentTime, showSafeZone])
 
+  /* a webfont finished downloading — repaint with the real glyphs */
+  useEffect(() => {
+    const repaint = () => {
+      dirtyRef.current = true
+      seekUntilRef.current = performance.now() + 500
+    }
+    window.addEventListener('studio:redraw', repaint)
+    document.fonts?.ready.then(repaint).catch(() => undefined)
+    return () => window.removeEventListener('studio:redraw', repaint)
+  }, [])
+
   const totalFrames = Math.round((duration || 0) * project.fps)
   const frame = Math.round(currentTime * project.fps)
 
