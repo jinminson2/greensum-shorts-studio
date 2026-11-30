@@ -267,9 +267,16 @@ export default function ExportOverlay({ open, onClose }: Props) {
 
         {stage === 'done' && result && (
           <div className="space-y-3 px-4 py-4">
-            <p className="flex items-center gap-1.5 text-[12px] font-semibold text-[#9cf2bf]">
-              <CheckCircle2 size={15} /> 내보내기 완료 · {formatBytes(result.blob.size)}
-            </p>
+            <div className="flex items-center justify-between">
+              <p className="flex items-center gap-1.5 text-[12px] font-semibold text-[#9cf2bf]">
+                <CheckCircle2 size={15} /> 내보내기 완료 · {formatBytes(result.blob.size)}
+              </p>
+              <span className="chip">
+                {result.engine === 'webcodecs'
+                  ? `MP4 · H.264 / ${result.audioCodec === 'aac' ? 'AAC' : 'Opus'}`
+                  : `${result.extension.toUpperCase()} · VP9 / Opus`}
+              </span>
+            </div>
             {previewUrl && (
               <video
                 src={previewUrl}
@@ -290,8 +297,11 @@ export default function ExportOverlay({ open, onClose }: Props) {
               </button>
             </div>
             <p className="text-[9.5px] leading-relaxed text-studio-dim/80">
-              인스타 릴스는 MP4(H.264)를 가장 안정적으로 받습니다. WebM인 경우 휴대폰에서 재생이 안 되면
-              CapCut 등에서 MP4로 한 번 변환해 업로드하세요.
+              인스타 릴스·유튜브 쇼츠는 MP4(H.264)를 가장 안정적으로 받습니다.
+              {result.audioCodec === 'opus' &&
+                ' 이 브라우저에는 AAC 인코더가 없어 소리는 Opus로 담겼습니다 — 업로드는 그대로 되고, 일부 편집 앱에서만 소리 변환이 필요할 수 있습니다.'}
+              {result.engine === 'mediarecorder' &&
+                ' WebM은 휴대폰(아이폰 사진 앱)에서 재생이 안 될 수 있으니, 필요하면 CapCut 등에서 MP4로 한 번 변환해 업로드하세요.'}
             </p>
           </div>
         )}

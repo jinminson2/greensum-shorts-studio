@@ -19,4 +19,6 @@ export interface ExportResult {
   duration: number
   /** which engine produced the file, shown in the UI */
   engine: 'webcodecs' | 'mediarecorder'
+  /** audio codec inside the MP4 (aac is ideal; opus appears when AAC is unavailable) */
+  audioCodec?: 'aac' | 'opus'
 }

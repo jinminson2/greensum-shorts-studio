@@ -64,6 +64,46 @@ export async function canEncodeH264(width: number, height: number, fps: number, 
 }
 
 /**
+ * Some Chrome builds advertise AAC support but fail on the first real encode
+ * (no licensed AAC encoder). Probe once with a silent frame.
+ */
+async function aacAvailable(sampleRate: number, channels: number): Promise<boolean> {
+  try {
+    const support = await AudioEncoder.isConfigSupported({
+      codec: 'mp4a.40.2',
+      sampleRate,
+      numberOfChannels: channels,
+      bitrate: 128_000,
+    })
+    if (!support.supported) return false
+    let produced = false
+    const probe = new AudioEncoder({
+      output: () => {
+        produced = true
+      },
+      error: () => undefined,
+    })
+    probe.configure({ codec: 'mp4a.40.2', sampleRate, numberOfChannels: channels, bitrate: 128_000 })
+    const silence = new Float32Array(1024 * channels)
+    const data = new AudioData({
+      format: 'f32-planar',
+      sampleRate,
+      numberOfFrames: 1024,
+      numberOfChannels: channels,
+      timestamp: 0,
+      data: silence,
+    })
+    probe.encode(data)
+    data.close()
+    await probe.flush().catch(() => undefined)
+    probe.close()
+    return produced
+  } catch {
+    return false
+  }
+}
+
+/**
  * H.264 MP4 export through WebCodecs + mp4-muxer.
  *
  * Frames are drawn by the same compositor as the preview and encoded by VideoEncoder;
@@ -114,13 +154,18 @@ export async function exportMp4WebCodecs(options: ExportOptions): Promise<Export
   }
   const track = dest.stream.getAudioTracks()[0]
   const settings = track?.getSettings?.() ?? {}
-  const sampleRate = settings.sampleRate || audioCtx.sampleRate || 48000
+  const trackRate = settings.sampleRate || audioCtx.sampleRate || 48000
   const channels = Math.min(2, settings.channelCount || 2)
+  // AAC is the Instagram-friendly codec; Chromium builds without a licensed AAC
+  // encoder fall back to Opus inside the same MP4 container.
+  const useAac = await aacAvailable(trackRate, channels)
+  const audioCodec: 'aac' | 'opus' = useAac ? 'aac' : 'opus'
+  const sampleRate = useAac ? trackRate : 48000
 
   const muxer = new Muxer({
     target: new ArrayBufferTarget(),
     video: { codec: 'avc', width: project.width, height: project.height, frameRate: fps },
-    audio: { codec: 'aac', numberOfChannels: channels, sampleRate },
+    audio: { codec: audioCodec, numberOfChannels: channels, sampleRate },
     fastStart: 'in-memory',
     firstTimestampBehavior: 'strict',
   })
@@ -163,7 +208,12 @@ export async function exportMp4WebCodecs(options: ExportOptions): Promise<Export
       fatal = new Error(`AAC 인코더 오류 (${error.name}: ${error.message})`)
     },
   })
-  audioEncoder.configure({ codec: 'mp4a.40.2', sampleRate, numberOfChannels: channels, bitrate: 128_000 })
+  audioEncoder.configure({
+    codec: useAac ? 'mp4a.40.2' : 'opus',
+    sampleRate,
+    numberOfChannels: channels,
+    bitrate: 128_000,
+  })
 
   let reader: ReadableStreamDefaultReader<AudioData> | null = null
   let pump: Promise<void> = Promise.resolve()
@@ -275,5 +325,6 @@ export async function exportMp4WebCodecs(options: ExportOptions): Promise<Export
     extension: 'mp4',
     duration,
     engine: 'webcodecs',
+    audioCodec,
   }
 }
