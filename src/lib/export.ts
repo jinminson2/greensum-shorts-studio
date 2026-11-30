@@ -12,10 +12,8 @@ import {
 } from './audio'
 import type { MediaElement } from './media'
 import type { ExportOptions, ExportResult } from './exportTypes'
-import { canEncodeH264, exportMp4WebCodecs } from './exportWebCodecs'
 
 export type { ExportOptions, ExportResult } from './exportTypes'
-export { canEncodeH264 } from './exportWebCodecs'
 
 interface Candidate {
   mime: string
@@ -24,10 +22,12 @@ interface Candidate {
 
 /** Fallback used only when WebCodecs cannot produce H.264 in this browser. */
 const RECORDER_CANDIDATES: Candidate[] = [
+  // Chrome muxes VP9/Opus into MP4 here (this build has no H.264 media encoder);
+  // the file is a regular .mp4 that Instagram/YouTube accept and re-encode server-side.
+  { mime: 'video/mp4', extension: 'mp4' },
   { mime: 'video/webm;codecs=vp9,opus', extension: 'webm' },
   { mime: 'video/webm;codecs=vp8,opus', extension: 'webm' },
   { mime: 'video/webm', extension: 'webm' },
-  { mime: 'video/mp4', extension: 'mp4' },
 ]
 
 export function pickRecorderMime(): Candidate | null {
@@ -171,34 +171,27 @@ export async function exportVideo(options: ExportOptions): Promise<ExportResult>
 
   await resumeAudio()
   getAudioContext()
-
-  let lastError: Error | null = null
-
-  if (await canEncodeH264(project.width, project.height, fps, bitrate)) {
-    try {
-      onProgress(0, 0, 'MP4(H.264/AAC)로 인코딩 중…')
-      return await exportMp4WebCodecs(options)
-    } catch (error) {
-      if (signal.aborted || (error instanceof DOMException && error.name === 'AbortError')) throw error
-      lastError = error instanceof Error ? error : new Error(String(error))
-      onProgress(0, 0, 'MP4 인코딩이 막혀 WebM으로 다시 시도합니다…')
-      stopExportMix()
-    }
-  }
+  void fps
+  void bitrate
 
   const candidate = pickRecorderMime()
-  if (!candidate) throw lastError ?? new Error('이 브라우저는 영상 내보내기를 지원하지 않습니다. Chrome을 사용해 주세요.')
+  if (!candidate) throw new Error('이 브라우저는 영상 내보내기를 지원하지 않습니다. Chrome을 사용해 주세요.')
 
   try {
+    onProgress(0, 0, candidate.extension === 'mp4' ? 'MP4로 녹화 중…' : 'WebM으로 녹화 중…')
     const blob = await recordOnce(options, candidate)
     if (blob.size < 1024) throw new Error('영상 데이터가 만들어지지 않았습니다')
     syncPlayback({ project, time: 0, playing: false, elementFor: options.elementFor, setGain: setElementGain })
-    return { blob, mimeType: candidate.mime, extension: candidate.extension, duration, engine: 'mediarecorder' }
+    return {
+      blob,
+      mimeType: candidate.mime,
+      extension: candidate.extension,
+      duration,
+      engine: 'mediarecorder',
+      audioCodec: 'opus',
+    }
   } catch (error) {
     if (signal.aborted || (error instanceof DOMException && error.name === 'AbortError')) throw error
-    const fallbackError = error instanceof Error ? error : new Error(String(error))
-    throw lastError
-      ? new Error(`${lastError.message} / ${fallbackError.message}`)
-      : fallbackError
+    throw error instanceof Error ? error : new Error(String(error))
   }
 }

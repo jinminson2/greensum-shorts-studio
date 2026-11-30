@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { CheckCircle2, Download, Film, Loader2, X } from 'lucide-react'
 import { useEditor } from '../store'
-import { exportVideo, canEncodeH264, type ExportResult } from '../lib/export'
+import { exportVideo, pickRecorderMime, type ExportResult } from '../lib/export'
 import { drawFrame, projectDuration } from '../lib/render'
 import { getMediaElement } from '../lib/media'
 import type { MediaElement } from '../lib/media'
@@ -48,15 +48,8 @@ export default function ExportOverlay({ open, onClose }: Props) {
   const missingMedia = project.clips.filter((c) => c.mediaId && !media.some((m) => m.id === c.mediaId)).length
 
   useEffect(() => {
-    let alive = true
-    setMp4Capable(null)
-    canEncodeH264(project.width, project.height, fps, bitrate).then((ok) => {
-      if (alive) setMp4Capable(ok)
-    })
-    return () => {
-      alive = false
-    }
-  }, [project.width, project.height, fps, bitrate])
+    setMp4Capable(pickRecorderMime()?.extension === 'mp4')
+  }, [])
 
   const elementFor = (clip: Clip): MediaElement | null => {
     const asset = media.find((m) => m.id === clip.mediaId)
@@ -285,9 +278,7 @@ export default function ExportOverlay({ open, onClose }: Props) {
                 <CheckCircle2 size={15} /> 내보내기 완료 · {formatBytes(result.blob.size)}
               </p>
               <span className="chip">
-                {result.engine === 'webcodecs'
-                  ? `MP4 · H.264 / ${result.audioCodec === 'aac' ? 'AAC' : 'Opus'}`
-                  : `${result.extension.toUpperCase()} · VP9 / Opus`}
+                {result.extension === 'mp4' ? 'MP4 · VP9 / Opus' : 'WebM · VP9 / Opus'}
               </span>
             </div>
             {previewUrl && (
@@ -310,9 +301,9 @@ export default function ExportOverlay({ open, onClose }: Props) {
               </button>
             </div>
             <p className="text-[9.5px] leading-relaxed text-studio-dim/80">
-              인스타 릴스·유튜브 쇼츠는 MP4(H.264)를 가장 안정적으로 받습니다.
-              {result.audioCodec === 'opus' &&
-                ' 이 브라우저에는 AAC 인코더가 없어 소리는 Opus로 담겼습니다 — 업로드는 그대로 되고, 일부 편집 앱에서만 소리 변환이 필요할 수 있습니다.'}
+              인스타 릴스·유튜브 쇼츠는 MP4를 가장 안정적으로 받습니다. 이 브라우저에는 H.264 인코더가 없어
+              MP4 안에 VP9/Opus로 담깁니다 — 인스타·유튜브 업로드와 재생은 그대로 되고, 필요하면 CapCut 등에서
+              한 번 더 내보내면 H.264로 변환됩니다.
               {result.engine === 'mediarecorder' &&
                 ' WebM은 휴대폰(아이폰 사진 앱)에서 재생이 안 될 수 있으니, 필요하면 CapCut 등에서 MP4로 한 번 변환해 업로드하세요.'}
             </p>
