@@ -149,7 +149,7 @@ export default function ExportOverlay({ open, onClose }: Props) {
             <Film size={16} className="text-studio-green" />
             <h2 className="text-[13.5px] font-bold">영상 내보내기</h2>
             <span className="chip">
-              {mp4Capable === null ? '코덱 확인 중…' : mp4Capable ? 'MP4 · H.264' : 'WebM · VP9'}
+              {mp4Capable === null ? '코덱 확인 중…' : mp4Capable ? 'MP4 · 1080×1920' : 'WebM · 1080×1920'}
             </span>
           </div>
           <button
@@ -218,7 +218,7 @@ export default function ExportOverlay({ open, onClose }: Props) {
             <p className="text-[9.5px] leading-relaxed text-studio-dim/80">
               내보낸 파일은 이 브라우저로 다운로드됩니다. 필요하면 <b>프로젝트 저장(.json)</b>도 함께 해 두세요.
               {mp4Capable === false &&
-                ' 이 브라우저는 H.264 인코딩을 지원하지 않아 WebM(VP9)으로 저장합니다. 인스타 업로드용으로는 MP4를 권장합니다.'}
+                ' 이 브라우저는 MP4 녹화를 지원하지 않아 WebM으로 저장합니다. Chrome 최신 버전에서 MP4를 권장합니다.'}
             </p>
           </div>
         )}
@@ -304,7 +304,7 @@ export default function ExportOverlay({ open, onClose }: Props) {
               인스타 릴스·유튜브 쇼츠는 MP4를 가장 안정적으로 받습니다. 이 브라우저에는 H.264 인코더가 없어
               MP4 안에 VP9/Opus로 담깁니다 — 인스타·유튜브 업로드와 재생은 그대로 되고, 필요하면 CapCut 등에서
               한 번 더 내보내면 H.264로 변환됩니다.
-              {result.engine === 'mediarecorder' &&
+              {result.extension === 'webm' &&
                 ' WebM은 휴대폰(아이폰 사진 앱)에서 재생이 안 될 수 있으니, 필요하면 CapCut 등에서 MP4로 한 번 변환해 업로드하세요.'}
             </p>
           </div>
