@@ -64,6 +64,18 @@ export default function ExportOverlay({ open, onClose }: Props) {
   }
 
   useEffect(() => {
+    if (stage !== 'running') return
+    const limit = (duration + 45) * 1000
+    const timer = window.setTimeout(() => {
+      abortRef.current?.abort()
+      setError('내보내기가 예상보다 오래 걸려 중단했습니다. 다시 시도하거나 화질을 낮춰 주세요.')
+      setStage('error')
+    }, limit)
+    return () => window.clearTimeout(timer)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [stage, duration])
+
+  useEffect(() => {
     if (!open) return
     setStage('setup')
     setProgress(0)
@@ -222,7 +234,8 @@ export default function ExportOverlay({ open, onClose }: Props) {
           <div className="space-y-3 px-4 py-6">
             <div className="flex items-center justify-between text-[11.5px]">
               <span className="flex items-center gap-1.5 text-studio-text">
-                <Loader2 size={13} className="animate-spin text-studio-green" /> {note ?? '녹화 중… 탭을 닫지 마세요'}
+                <Loader2 size={13} className="animate-spin text-studio-green" />{' '}
+                {progress >= 1 ? (note ?? '마무리 중… 파일을 쓰고 있어요') : (note ?? '녹화 중… 탭을 닫지 마세요')}
               </span>
               <span className="font-mono tabular-nums text-studio-dim">
                 {shortTime(elapsed)} / {shortTime(duration)}

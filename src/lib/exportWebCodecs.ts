@@ -294,7 +294,7 @@ export async function exportMp4WebCodecs(options: ExportOptions): Promise<Export
   }
   // MediaStreamTrackProcessor's reader can leave cancel()/read() pending forever;
   // the encoders already hold everything we need, so never block on it.
-  const timed = <T>(p: Promise<T>, ms: number) =>
+  const timed = <T>(p: Promise<T | void>, ms: number) =>
     Promise.race([p.catch(() => undefined), new Promise<undefined>((r) => setTimeout(r, ms))])
   await timed(reader?.cancel() ?? Promise.resolve(), 600)
   await timed(pump, 600)
@@ -312,13 +312,24 @@ export async function exportMp4WebCodecs(options: ExportOptions): Promise<Export
     throw fatal
   }
 
-  await videoEncoder.flush()
-  await audioEncoder.flush()
-  videoEncoder.close()
-  audioEncoder.close()
+  onProgress(1, duration, '마무리 중… 파일을 쓰고 있어요')
+  // Some Chrome builds never resolve flush() for one of the encoders; the muxer
+  // already has every chunk that was emitted, so cap the wait instead of hanging.
+  await timed(videoEncoder.flush(), 8000)
+  await timed(audioEncoder.flush(), 4000)
+  try {
+    videoEncoder.close()
+    audioEncoder.close()
+  } catch {
+    /* already closed */
+  }
   stopExportMix()
 
-  muxer.finalize()
+  try {
+    muxer.finalize()
+  } catch (error) {
+    throw new Error(`MP4 파일을 마무리하지 못했습니다 (${error instanceof Error ? error.message : String(error)})`)
+  }
   const buffer = (muxer.target as ArrayBufferTarget).buffer
   if (!buffer || buffer.byteLength < 1024) throw new Error('MP4 데이터가 만들어지지 않았습니다.')
   syncPlayback({ project, time: 0, playing: false, elementFor, setGain: setElementGain })

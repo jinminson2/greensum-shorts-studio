@@ -161,46 +161,52 @@ export function executeCommand(raw: string): CommandOutcome {
       subtitleColor: '#B9F5CE',
       subtitleSize: 38,
     }
+    const patch: Record<string, unknown> = {}
+    const notes: string[] = []
 
-    if (/제목|타이틀/.test(text) && quoted && !/서브|문구/.test(text)) {
-      store.setBanner({ enabled: true, title: quoted[1] })
-      return { ok: true, message: `상단 제목을 "${quoted[1]}"(으)로 바꿨습니다.` }
+    if (quoted && /제목|타이틀/.test(text) && !/서브|문구/.test(text)) {
+      patch.title = quoted[1]
+      patch.enabled = true
+      notes.push(`상단 제목 → "${quoted[1]}"`)
+    } else if (quoted && /(서브|아래|하단)\s*(문구|글|텍스트)/.test(text)) {
+      patch.subtitle = quoted[1]
+      patch.enabled = true
+      notes.push(`하단 문구 → "${quoted[1]}"`)
     }
-    if (/(서브|아래|하단)\s*(문구|글|텍스트)/.test(text) && quoted) {
-      store.setBanner({ enabled: true, subtitle: quoted[1] })
-      return { ok: true, message: `하단 문구를 "${quoted[1]}"(으)로 바꿨습니다.` }
-    }
-    if (/꺼|빼|숨|없애|해제/.test(text)) {
-      store.setBanner({ enabled: false })
-      return { ok: true, message: '타이틀 바를 껐습니다.' }
-    }
+
     if (/길게|크게|늘려|두껍|넓게/.test(text)) {
       const step = /조금|살짝|약간/.test(text) ? 2 : 4
-      const topOnly = /상단|위/.test(text) && !/하단|아래|위아래/.test(text)
-      const bottomOnly = /하단|아래/.test(text) && !/상단|위|위아래/.test(text)
-      store.setBanner({
-        enabled: true,
-        topPct: topOnly ? Math.min(30, banner.topPct + step) : bottomOnly ? banner.topPct : Math.min(30, banner.topPct + step),
-        bottomPct: bottomOnly
-          ? Math.min(35, banner.bottomPct + step)
-          : topOnly
-            ? banner.bottomPct
-            : Math.min(35, banner.bottomPct + step),
-      })
-      return { ok: true, message: `타이틀 바를 ${step}%p 더 길게 만들었습니다.` }
+      const topOnly = /(상단|위)\s*바/.test(text) && !/위아래|하단|아래/.test(text)
+      const bottomOnly = /(하단|아래)\s*바/.test(text) && !/위아래|상단/.test(text)
+      patch.enabled = true
+      patch.topPct = topOnly ? Math.min(30, banner.topPct + step) : bottomOnly ? banner.topPct : Math.min(30, banner.topPct + step)
+      patch.bottomPct = bottomOnly ? Math.min(35, banner.bottomPct + step) : topOnly ? banner.bottomPct : Math.min(35, banner.bottomPct + step)
+      notes.push(`바 높이 ${step}%p 확대`)
+    } else if (/짧게|줄여|얇게/.test(text)) {
+      patch.enabled = true
+      patch.topPct = Math.max(0, banner.topPct - 3)
+      patch.bottomPct = Math.max(0, banner.bottomPct - 3)
+      notes.push('바 높이 축소')
     }
-    if (/짧게|줄여|얇게|작게/.test(text)) {
-      store.setBanner({ enabled: true, topPct: Math.max(0, banner.topPct - 3), bottomPct: Math.max(0, banner.bottomPct - 3) })
-      return { ok: true, message: '타이틀 바를 조금 줄였습니다.' }
+
+    if (/꺼|빼|숨|없애|해제/.test(text)) {
+      patch.enabled = false
+      notes.push('타이틀 바 끔')
+    } else if (!notes.length && /켜|넣|보이|표시|추가/.test(text)) {
+      patch.enabled = true
+      notes.push('타이틀 바 켬')
     }
+
     const colorHit = COLORS.find((c) => c.test.test(text))
     if (colorHit && /색|컬러/.test(text)) {
-      store.setBanner({ enabled: true, color: colorHit.color })
-      return { ok: true, message: `타이틀 바 색을 ${colorHit.label}으로 바꿨습니다.` }
+      patch.color = colorHit.color
+      patch.enabled = true
+      notes.push(`바 색 → ${colorHit.label}`)
     }
-    if (/켜|넣|보이|표시|추가/.test(text)) {
-      store.setBanner({ enabled: true })
-      return { ok: true, message: '타이틀 바를 켰습니다. 프로젝트 설정에서 제목·높이를 조정하세요.' }
+
+    if (Object.keys(patch).length) {
+      store.setBanner(patch)
+      return { ok: true, message: `타이틀 바: ${notes.join(' · ')}` }
     }
   }
 
