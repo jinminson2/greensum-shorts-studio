@@ -75,7 +75,28 @@ export interface Clip {
     prompt: string
     at: number
     duration?: number
+    /** 얼굴 개인정보 보호용 캐릭터화 요청 */
+    kind?: 'face-privacy'
   }
+
+  /** 얼굴 가리기 (모자이크·블러·캐릭터 스티커) — 좌표는 원본 대비 0~1 */
+  faceCover?: FaceCover
+}
+
+export type FaceCoverMode = 'blur' | 'mosaic' | 'sticker'
+
+export interface FaceCover {
+  mode: FaceCoverMode
+  /** 중심 X (0~1) */
+  x: number
+  /** 중심 Y (0~1) */
+  y: number
+  /** 너비 비율 (0~1) */
+  w: number
+  /** 높이 비율 (0~1) */
+  h: number
+  /** 블러/모자이크 강도 */
+  strength: number
 }
 
 export type RegenTool = 'higgsfield' | 'gemini' | 'elevenlabs'

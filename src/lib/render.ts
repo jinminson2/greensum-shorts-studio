@@ -292,6 +292,106 @@ function drawMediaClip(
   }
   ctx.drawImage(source, cx - dw / 2, cy - dh / 2, dw, dh)
   if (!keyed && graded) ctx.filter = 'none'
+  drawFaceCover(ctx, clip, source, iw, ih, cx - dw / 2, cy - dh / 2, dw, dh)
+  ctx.restore()
+}
+
+let mosaicCanvas: HTMLCanvasElement | null = null
+
+/** 캐릭터 스티커(간단한 애니풍 얼굴) */
+function drawStickerFace(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number) {
+  const cx = x + w / 2
+  const cy = y + h / 2
+  const r = Math.max(4, Math.min(w, h) / 2)
+  ctx.fillStyle = '#FFE3BF'
+  ctx.beginPath()
+  ctx.arc(cx, cy, r, 0, Math.PI * 2)
+  ctx.fill()
+  // 머리카락
+  ctx.fillStyle = '#33241C'
+  ctx.beginPath()
+  ctx.arc(cx, cy - r * 0.08, r * 0.97, Math.PI * 1.02, Math.PI * 1.98)
+  ctx.fill()
+  // 눈
+  ctx.fillStyle = '#241A14'
+  ctx.beginPath()
+  ctx.arc(cx - r * 0.32, cy + r * 0.1, r * 0.1, 0, Math.PI * 2)
+  ctx.fill()
+  ctx.beginPath()
+  ctx.arc(cx + r * 0.32, cy + r * 0.1, r * 0.1, 0, Math.PI * 2)
+  ctx.fill()
+  // 미소
+  ctx.strokeStyle = '#241A14'
+  ctx.lineWidth = Math.max(1.5, r * 0.075)
+  ctx.lineCap = 'round'
+  ctx.beginPath()
+  ctx.arc(cx, cy + r * 0.18, r * 0.28, Math.PI * 0.18, Math.PI * 0.82)
+  ctx.stroke()
+}
+
+/** 얼굴 가리기 — 블러 / 모자이크 / 캐릭터 스티커 */
+function drawFaceCover(
+  ctx: CanvasRenderingContext2D,
+  clip: Clip,
+  source: CanvasImageSource,
+  iw: number,
+  ih: number,
+  dx: number,
+  dy: number,
+  dw: number,
+  dh: number,
+) {
+  const fc = clip.faceCover
+  if (!fc) return
+  const rw = Math.min(1, Math.max(0.05, fc.w ?? 0.42))
+  const rh = Math.min(1, Math.max(0.05, fc.h ?? 0.42))
+  const rx = Math.min(1, Math.max(0, fc.x ?? 0.5))
+  const ry = Math.min(1, Math.max(0, fc.y ?? 0.34))
+  const boxW = rw * dw
+  const boxH = rh * dh
+  if (boxW < 3 || boxH < 3) return
+  const x = dx + rx * dw - boxW / 2
+  const y = dy + ry * dh - boxH / 2
+  const sx = Math.max(0, Math.min(iw, (rx - rw / 2) * iw))
+  const sy = Math.max(0, Math.min(ih, (ry - rh / 2) * ih))
+  const sw = Math.min(iw - sx, rw * iw)
+  const sh = Math.min(ih - sy, rh * ih)
+  const strength = Math.max(2, fc.strength ?? 18)
+
+  ctx.save()
+  const radius = Math.min(boxW, boxH) * (fc.mode === 'sticker' ? 0.5 : 0.16)
+  roundRect(ctx, x, y, boxW, boxH, radius)
+  ctx.clip()
+
+  if (fc.mode === 'sticker') {
+    ctx.fillStyle = 'rgba(9,18,13,0.30)'
+    ctx.fillRect(x, y, boxW, boxH)
+    drawStickerFace(ctx, x + boxW * 0.06, y + boxH * 0.06, boxW * 0.88, boxH * 0.88)
+  } else if (sw > 0 && sh > 0) {
+    if (fc.mode === 'blur') {
+      ctx.filter = `blur(${Math.max(2, (strength * boxW) / 220)}px)`
+      ctx.drawImage(source, sx, sy, sw, sh, x, y, boxW, boxH)
+      ctx.filter = 'none'
+    } else {
+      const block = Math.max(4, (strength * Math.max(boxW, boxH)) / 400)
+      const small = sizedCanvas(
+        mosaicCanvas,
+        Math.max(2, Math.min(160, Math.round(boxW / block))),
+        Math.max(2, Math.min(160, Math.round(boxH / block))),
+      )
+      mosaicCanvas = small
+      const sctx = small.getContext('2d')
+      if (sctx) {
+        sctx.imageSmoothingEnabled = true
+        sctx.clearRect(0, 0, small.width, small.height)
+        sctx.drawImage(source, sx, sy, sw, sh, 0, 0, small.width, small.height)
+        const prev = ctx.imageSmoothingEnabled
+        ctx.imageSmoothingEnabled = false
+        ctx.drawImage(small, 0, 0, small.width, small.height, x, y, boxW, boxH)
+        ctx.imageSmoothingEnabled = prev
+      }
+    }
+  }
   ctx.restore()
 }
 

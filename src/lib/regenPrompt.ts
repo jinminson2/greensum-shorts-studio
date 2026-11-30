@@ -39,6 +39,13 @@ export const REGEN_PRESETS: RegenPreset[] = [
       '얼굴만 애니/3D 캐릭터처럼 스타일화(스튜디오 지브리풍 3D 애니메이션 느낌), 옷·배경·작품은 실제 촬영 그대로 유지. 피부는 매끈하게, 눈은 크게, 원본 인물의 특징(헤어·안경·표정)은 유지. Style: only the face becomes a stylized 3D anime character, keep clothing, artwork and background photoreal, identity preserved.',
   },
   {
+    id: 'face-privacy',
+    label: '얼굴 캐릭터로 가리기',
+    emoji: '🫥',
+    instruction:
+      '개인정보 보호: 인물의 얼굴만 2D/3D 미술학원풍 애니 캐릭터 머리로 교체하고, 옷·손동작·드로잉 동작·조명·배경은 원본 그대로 유지. 원래 사람으로 알아볼 수 있는 얼굴 특징은 남기지 않음. Privacy: replace only the face with a stylized 2D/3D art-academy anime character head, preserve clothing, hand movement, drawing motion and lighting, no real likeness remaining.',
+  },
+  {
     id: 'artwork-motion',
     label: '작품 움직임 (모션)',
     emoji: '🖌️',
@@ -106,4 +113,28 @@ export function buildRegenPrompt(clip: Clip, project: Project, tool: RegenTool, 
 /** 재생성 대기 표시에 쓰는 짧은 이름 */
 export function regenToolName(tool: RegenTool): string {
   return tool === 'higgsfield' ? 'Higgsfield' : tool === 'gemini' ? 'Gemini' : 'ElevenLabs'
+}
+
+/**
+ * "힉스필드로 얼굴 다 가려줘 / 캐릭터로 바꿔줘" 전용 프롬프트.
+ * 얼굴만 캐릭터로 교체하고 나머지(옷·손·드로잉 동작·조명)는 그대로 유지하도록 지시합니다.
+ */
+export function buildFacePrivacyPrompt(clip: Clip, project: Project): string {
+  const seconds = Math.max(1, Math.round(clip.duration * 10) / 10)
+  const scene = (clip.label || clip.name || '미술학원 수업 장면').replace(/\s+/g, ' ').trim()
+  const camera = CAMERA[clip.kenBurns] ?? CAMERA.none
+  const vertical = project.height >= project.width
+
+  return [
+    `[Higgsfield 얼굴 캐릭터화] ${seconds}s · ${vertical ? '9:16 vertical' : '16:9 horizontal'} · ${project.width}x${project.height}`,
+    '',
+    'Prompt: Replace only the person\'s face with a stylized 2D/3D art-academy anime character head while preserving exact clothing, hand movement, drawing motion, and lighting. Keep the original hairstyle silhouette and glasses readable, but remove any recognizable real likeness. The classroom, artwork, easels and background stay photoreal and unchanged; only the face region is replaced. Smooth cel-shaded rendering, large expressive eyes, consistent from frame to frame.',
+    '',
+    `Scene: ${scene} · Camera: ${camera}`,
+    `Duration: ${seconds}s · 30fps · Aspect: ${vertical ? '9:16 vertical' : '16:9 horizontal'}`,
+    'Negative: real identifiable face, extra heads, warped hands, changed clothing, morphed artwork, text, watermark, flicker, face swap seams.',
+    '',
+    '왜: 학생 얼굴 노출 없이 릴스에 올리기 위한 개인정보 보호용 컷입니다. 얼굴만 캐릭터로 바뀌고 수업 장면·작품·손동작은 그대로 남습니다.',
+    `Tip: 이 컷의 시작 프레임을 스틸로 뽑아 "Image to Video"로 넣으면 구도와 손동작이 그대로 유지됩니다.`,
+  ].join('\n')
 }

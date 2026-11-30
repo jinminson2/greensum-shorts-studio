@@ -15,12 +15,12 @@ import {
 } from 'lucide-react'
 import { useEditor } from '../store'
 import { TRACK_META } from '../types'
-import type { Clip, LayoutMode, WatermarkBadge, WatermarkLogo, WatermarkPosition } from '../types'
+import type { Clip, FaceCoverMode, LayoutMode, WatermarkBadge, WatermarkLogo, WatermarkPosition } from '../types'
 import { clamp, round, shortTime } from '../lib/utils'
 import { probeFile } from '../lib/media'
 import { projectDuration } from '../lib/render'
 import { SUBTITLE_FONTS, SUBTITLE_PRESETS, subtitleFontStack } from '../lib/fonts'
-import { REGEN_PRESETS, buildRegenPrompt, regenToolName } from '../lib/regenPrompt'
+import { REGEN_PRESETS, buildFacePrivacyPrompt, buildRegenPrompt, regenToolName } from '../lib/regenPrompt'
 import { listCustomFonts } from '../lib/localFonts'
 import { LAYOUT_HINTS, LAYOUT_LABELS, isLandscape, resolveLayout, resolveWatermark } from '../lib/layout'
 import { logoUrl } from '../lib/logos'
@@ -531,6 +531,7 @@ export default function Inspector() {
   const isText = clip.track === 'V2' && !clip.mediaId
   const isAudioTrack = clip.track === 'A1' || clip.track === 'A2'
   const acceptsMedia = !isText
+  const faceCover = clip.faceCover
   const maxDuration = asset && asset.kind !== 'image' ? Math.max(0.2, asset.duration - clip.inPoint) : undefined
 
   const patch = (p: Partial<Clip>, history = false) => updateClip(clip.id, p, { history })
@@ -810,6 +811,125 @@ export default function Inspector() {
         </Section>
       )}
 
+      {acceptsMedia && clip.mediaId && (clip.track === 'V1' || clip.track === 'V2') && (
+        <Section title="얼굴 가리기 (개인정보)">
+          <div className="grid grid-cols-4 gap-1">
+            {([
+              ['off', '없음'],
+              ['blur', '흐리게'],
+              ['mosaic', '모자이크'],
+              ['sticker', '캐릭터'],
+            ] as Array<[FaceCoverMode | 'off', string]>).map(([mode, label]) => {
+              const active = mode === 'off' ? !faceCover : faceCover?.mode === mode
+              return (
+                <button
+                  key={mode}
+                  className={`btn h-7 px-1 text-[10px] ${active ? 'border-studio-green/60 text-studio-green' : ''}`}
+                  onClick={() => {
+                    if (mode === 'off') {
+                      patch({ faceCover: undefined }, true)
+                      return
+                    }
+                    patch(
+                      {
+                        faceCover: {
+                          mode,
+                          x: faceCover?.x ?? 0.5,
+                          y: faceCover?.y ?? 0.34,
+                          w: faceCover?.w ?? 0.42,
+                          h: faceCover?.h ?? 0.42,
+                          strength: faceCover?.strength ?? 18,
+                        },
+                      },
+                      true,
+                    )
+                  }}
+                >
+                  {label}
+                </button>
+              )
+            })}
+          </div>
+          {faceCover && (
+            <>
+              <div className="grid grid-cols-2 gap-2">
+                <Row label={`가로 ${Math.round(faceCover.x * 100)}%`}>
+                  <input
+                    type="range"
+                    min={5}
+                    max={95}
+                    value={Math.round(faceCover.x * 100)}
+                    onPointerDown={beginHistory}
+                    onChange={(e) => patch({ faceCover: { ...faceCover, x: Number(e.target.value) / 100 } })}
+                  />
+                </Row>
+                <Row label={`세로 ${Math.round(faceCover.y * 100)}%`}>
+                  <input
+                    type="range"
+                    min={5}
+                    max={95}
+                    value={Math.round(faceCover.y * 100)}
+                    onPointerDown={beginHistory}
+                    onChange={(e) => patch({ faceCover: { ...faceCover, y: Number(e.target.value) / 100 } })}
+                  />
+                </Row>
+              </div>
+              <Row label={`크기 ${Math.round(faceCover.w * 100)}%`}>
+                <input
+                  type="range"
+                  min={10}
+                  max={90}
+                  value={Math.round(faceCover.w * 100)}
+                  onPointerDown={beginHistory}
+                  onChange={(e) => {
+                    const ratio = Number(e.target.value) / 100
+                    patch({ faceCover: { ...faceCover, w: ratio, h: ratio } })
+                  }}
+                />
+              </Row>
+              {faceCover.mode !== 'sticker' && (
+                <Row label={`강도 ${Math.round(faceCover.strength)}`}>
+                  <input
+                    type="range"
+                    min={6}
+                    max={40}
+                    value={Math.round(faceCover.strength)}
+                    onPointerDown={beginHistory}
+                    onChange={(e) => patch({ faceCover: { ...faceCover, strength: Number(e.target.value) } })}
+                  />
+                </Row>
+              )}
+            </>
+          )}
+          <button
+            className="btn h-7 w-full text-[10px]"
+            onClick={() => {
+              updateClip(
+                clip.id,
+                {
+                  regen: {
+                    tool: 'higgsfield',
+                    prompt: buildFacePrivacyPrompt(clip, project),
+                    at: Date.now(),
+                    duration: clip.duration,
+                    kind: 'face-privacy',
+                  },
+                  faceCover: undefined,
+                },
+                { history: true },
+              )
+              toastMsg('이 컷을 "HF 재생성 (얼굴 캐릭터화)"로 표시했습니다 — 아래 프롬프트를 복사해 Higgsfield에 넣으세요', 'success')
+            }}
+          >
+            🫥 힉스필드로 얼굴 캐릭터화 요청
+          </button>
+          <p className="text-[9px] leading-relaxed text-studio-dim/80">
+            흐리게·모자이크·캐릭터 스티커는 내보내기 MP4에도 그대로 들어갑니다. 위치·크기를 학생 얼굴에 맞춰 주세요.
+            얼굴 자체를 애니 캐릭터로 바꾸려면 위 버튼으로 <b>Higgsfield 재생성</b>을 쓰고, 완성본은 <b>새 파일로 교체</b>로 넣습니다.
+          </p>
+        </Section>
+      )}
+
       {isText && (
         <Section title="자막">
           <textarea
@@ -1000,7 +1120,13 @@ export default function Inspector() {
       )}
 
       {clip.regen && (
-        <Section title={`AI 재생성 · ${regenToolName(clip.regen.tool)}`}>
+        <Section
+          title={
+            clip.regen.kind === 'face-privacy'
+              ? 'HF 재생성 · 얼굴 캐릭터화'
+              : `AI 재생성 · ${regenToolName(clip.regen.tool)}`
+          }
+        >
           <div className="flex flex-wrap gap-1">
             {REGEN_PRESETS.map((preset) => (
               <button

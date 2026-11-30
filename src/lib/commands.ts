@@ -3,8 +3,8 @@
  * API 키 없이 즉시 동작하고, 모든 변경은 실행 취소(Ctrl+Z)로 되돌릴 수 있다.
  */
 import { useEditor } from '../store'
-import type { Clip, LayoutMode, RegenTool, TrackId, Watermark, WatermarkPosition } from '../types'
-import { buildRegenPrompt } from './regenPrompt'
+import type { Clip, FaceCoverMode, LayoutMode, RegenTool, TrackId, Watermark, WatermarkPosition } from '../types'
+import { buildFacePrivacyPrompt, buildRegenPrompt } from './regenPrompt'
 import { LAYOUT_LABELS, isLandscape, resolveLayout, resolveWatermark } from './layout'
 import { round } from './utils'
 
@@ -63,6 +63,21 @@ function clipAtPlayhead(tracks: TrackId[]): Clip | null {
     (c) => tracks.includes(c.track) && currentTime >= c.start - 1e-6 && currentTime < c.start + c.duration - 1e-6,
   )
   return hit ?? null
+}
+
+function faceTargets(range: { start: number; end: number } | null): Clip[] {
+  const { project, selection } = useEditor.getState()
+  if (range) {
+    const inRange = clipsInRange(range, ['V1'])
+    if (inRange.length) return inRange
+  }
+  const selected = project.clips.find((c) => c.id === selection)
+  if (selected && (selected.track === 'V1' || selected.track === 'V2') && !isTextClip(selected)) return [selected]
+  return project.clips.filter((c) => c.track === 'V1')
+}
+
+function isTextClip(clip: Clip): boolean {
+  return Boolean(clip.text && !clip.mediaId)
 }
 
 function applyToClips(ids: string[], patch: Partial<Clip>): void {
@@ -301,6 +316,71 @@ export function executeCommand(raw: string): CommandOutcome {
     if (Object.keys(patch).length) {
       store.setWatermark(patch)
       return { ok: true, message: `아카데미 워터마크: ${notes.join(' · ')}` }
+    }
+  }
+
+  /* ---------- 얼굴 가리기 / 캐릭터화 ---------- */
+  if (/얼굴/.test(text) && /가려|가리|가림|숨|모자이크|블러|픽셀|캐릭터|변경|바꿔|지워|처리|보호/.test(text)) {
+    const tool = findTool(text)
+    const wantsCharacter =
+      tool === 'higgsfield' || /캐릭터|애니|만화|힉스|higgs|변경|바꿔|캐릭터화/i.test(text)
+    const targets = faceTargets(range)
+    if (!targets.length) {
+      return { ok: false, message: '얼굴을 가릴 V1 영상 컷이 없습니다. 먼저 영상을 배치해 주세요.' }
+    }
+
+    if (wantsCharacter) {
+      store.beginHistory()
+      for (const clip of targets) {
+        const prompt = buildFacePrivacyPrompt(clip, store.project)
+        useEditor.getState().updateClip(
+          clip.id,
+          {
+            regen: {
+              tool: 'higgsfield',
+              prompt,
+              at: Date.now(),
+              duration: clip.duration,
+              kind: 'face-privacy',
+            },
+            faceCover: undefined,
+          },
+          { history: false },
+        )
+      }
+      return {
+        ok: true,
+        message: `${targets.length}개 컷을 "HF 재생성 (얼굴 캐릭터화)"로 표시했습니다. 컷을 선택하면 프롬프트 복사 → Higgsfield에서 생성 → "새 파일로 교체"로 바로 넣을 수 있습니다. 내보내기 전에 바로 가리려면 "얼굴 모자이크"라고 하세요.`,
+      }
+    }
+
+    const mode: FaceCoverMode = /모자이크|픽셀/.test(text)
+      ? 'mosaic'
+      : /스티커|이모지/.test(text)
+        ? 'sticker'
+        : 'blur'
+    store.beginHistory()
+    for (const clip of targets) {
+      const base = clip.faceCover
+      useEditor.getState().updateClip(
+        clip.id,
+        {
+          faceCover: {
+            mode,
+            x: base?.x ?? 0.5,
+            y: base?.y ?? 0.34,
+            w: base?.w ?? 0.42,
+            h: base?.h ?? 0.42,
+            strength: base?.strength ?? 18,
+          },
+        },
+        { history: false },
+      )
+    }
+    const label = mode === 'mosaic' ? '모자이크' : mode === 'sticker' ? '캐릭터 스티커' : '블러'
+    return {
+      ok: true,
+      message: `${targets.length}개 컷 얼굴을 ${label}(으)로 가렸습니다. 클립을 선택해 인스펙터에서 위치·크기를 얼굴에 맞게 조정하세요.`,
     }
   }
 
