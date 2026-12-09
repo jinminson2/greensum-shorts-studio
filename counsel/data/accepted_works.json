@@ -1,0 +1,470 @@
+{
+  "updated": "2026-12-09",
+  "items": [
+    {
+      "university": "서울과학기술대",
+      "aliases": [
+        "과기대",
+        "서울과기대",
+        "서울과학기술대학교",
+        "서울과학기술대학"
+      ],
+      "year": "2026",
+      "type": "정시",
+      "subject": "기초소양",
+      "url": "https://jinminson2.github.io/greensum-shorts-studio/counsel/img/works/seoultech-2026.jpg",
+      "source": "2026 정시 본원직영 · 성균·시립·과기·덕성 기초소양"
+    },
+    {
+      "university": "이화여대",
+      "aliases": [
+        "이대",
+        "이화여자대학교"
+      ],
+      "year": "2026",
+      "type": "정시",
+      "subject": "기초디자인",
+      "url": "https://jinminson2.github.io/greensum-shorts-studio/counsel/img/works/ewha-2026.jpg",
+      "source": "2026 정시 본원직영 · 이화여대"
+    },
+    {
+      "university": "국민대",
+      "aliases": [
+        "국민대학교"
+      ],
+      "year": "2026",
+      "type": "정시",
+      "subject": "기초소양",
+      "url": "https://jinminson2.github.io/greensum-shorts-studio/counsel/img/works/kookmin-2026.jpg",
+      "source": "2026 정시 본원직영 · 국민대"
+    },
+    {
+      "university": "건국대 서울",
+      "aliases": [
+        "건국대",
+        "건국대학교",
+        "건대"
+      ],
+      "year": "2026",
+      "type": "정시",
+      "subject": "기초디자인",
+      "url": "https://jinminson2.github.io/greensum-shorts-studio/counsel/img/works/konkuk-2026.jpg",
+      "source": "2026 정시 본원직영 · 건국대서울"
+    },
+    {
+      "university": "한성대",
+      "aliases": [
+        "한성대학교"
+      ],
+      "year": "2026",
+      "type": "수시",
+      "subject": "기초디자인",
+      "url": "https://jinminson2.github.io/greensum-shorts-studio/counsel/img/works/hansung-2026.jpg",
+      "source": "2026 수시 캠퍼스 · 구리"
+    },
+    {
+      "university": "서울여대",
+      "aliases": [
+        "서울여자대학교",
+        "서울여"
+      ],
+      "year": "2026",
+      "type": "수시",
+      "subject": "기초디자인",
+      "url": "https://jinminson2.github.io/greensum-shorts-studio/counsel/img/works/seoulwomen-2026.jpg",
+      "source": "2026 수시 본원직영"
+    },
+    {
+      "university": "덕성여대",
+      "aliases": [
+        "덕성여자대학교",
+        "덕성"
+      ],
+      "year": "2026",
+      "type": "수시",
+      "subject": "기초디자인",
+      "url": "https://jinminson2.github.io/greensum-shorts-studio/counsel/img/works/duksung-2026.jpg",
+      "source": "2026 수시 본원직영"
+    },
+    {
+      "university": "동덕여대",
+      "aliases": [
+        "동덕여자대학교",
+        "동덕"
+      ],
+      "year": "2026",
+      "type": "수시",
+      "subject": "기초디자인",
+      "url": "https://jinminson2.github.io/greensum-shorts-studio/counsel/img/works/dongduk-2026.jpg",
+      "source": "2026 수시 본원직영"
+    },
+    {
+      "university": "성신여대",
+      "aliases": [
+        "성신여자대학교",
+        "성신여대"
+      ],
+      "year": "2026",
+      "type": "수시",
+      "subject": "기초디자인",
+      "url": "https://jinminson2.github.io/greensum-shorts-studio/counsel/img/works/sungshin-2026.jpg",
+      "source": "2026 수시 캠퍼스 · 울산"
+    },
+    {
+      "university": "삼육대",
+      "aliases": [
+        "삼육대학교"
+      ],
+      "year": "2026",
+      "type": "수시",
+      "subject": "기초디자인",
+      "url": "https://jinminson2.github.io/greensum-shorts-studio/counsel/img/works/samyook-2026.jpg",
+      "source": "2026 수시 캠퍼스 · 울산"
+    },
+    {
+      "university": "상명대 서울",
+      "aliases": [
+        "상명대",
+        "상명대학교",
+        "상명대 서울캠퍼스"
+      ],
+      "year": "2026",
+      "type": "수시",
+      "subject": "기초디자인",
+      "url": "https://jinminson2.github.io/greensum-shorts-studio/counsel/img/works/sangmyung-seoul-2026.jpg",
+      "source": "2026 수시 캠퍼스 · 울산"
+    },
+    {
+      "university": "수원대",
+      "aliases": [
+        "수원대학교"
+      ],
+      "year": "2026",
+      "type": "수시",
+      "subject": "기초디자인",
+      "url": "https://jinminson2.github.io/greensum-shorts-studio/counsel/img/works/suwon-2026.jpg",
+      "source": "2026 수시 본원직영"
+    },
+    {
+      "university": "경희대 서울",
+      "aliases": [
+        "경희대",
+        "경희대학교"
+      ],
+      "year": "2026",
+      "type": "정시",
+      "subject": "기초디자인",
+      "url": "https://jinminson2.github.io/greensum-shorts-studio/counsel/img/works/kyunghee-seoul-2026.jpg",
+      "source": "2026 정시 본원직영 · 기초디자인"
+    },
+    {
+      "university": "경기대",
+      "aliases": [
+        "경기대학교"
+      ],
+      "year": "2026",
+      "type": "수시",
+      "subject": "기초디자인",
+      "url": "https://jinminson2.github.io/greensum-shorts-studio/counsel/img/works/kyunggi-2026.jpg",
+      "source": "2026 수시 캠퍼스 · 광명"
+    },
+    {
+      "university": "고려대",
+      "aliases": [
+        "고려대학교",
+        "고대"
+      ],
+      "year": "2026",
+      "type": "정시",
+      "subject": "사고의전환",
+      "url": "https://jinminson2.github.io/greensum-shorts-studio/counsel/img/works/korea-2026.jpg",
+      "source": "2026 정시 본원직영 · 고려대"
+    },
+    {
+      "university": "서울대",
+      "aliases": [
+        "서울대학교"
+      ],
+      "year": "2026",
+      "type": "정시",
+      "subject": "사고의전환",
+      "url": "https://jinminson2.github.io/greensum-shorts-studio/counsel/img/works/snu-2026.jpg",
+      "source": "2026 정시 본원직영 · 서울대"
+    },
+    {
+      "university": "성균관대",
+      "aliases": [
+        "성균관대학교",
+        "성대"
+      ],
+      "year": "2026",
+      "type": "정시",
+      "subject": "발상과표현",
+      "url": "https://jinminson2.github.io/greensum-shorts-studio/counsel/img/works/skku-2026.jpg",
+      "source": "2026 정시 본원직영 · 성균·시립·과기·덕성"
+    },
+    {
+      "university": "숙명여대",
+      "aliases": [
+        "숙명여자대학교",
+        "숙대"
+      ],
+      "year": "2026",
+      "type": "정시",
+      "subject": "기초디자인",
+      "url": "https://jinminson2.github.io/greensum-shorts-studio/counsel/img/works/sookmyung-2026.jpg",
+      "source": "2026 정시 본원직영 · 기초디자인"
+    },
+    {
+      "university": "중앙대",
+      "aliases": [
+        "중앙대학교"
+      ],
+      "year": "2026",
+      "type": "정시",
+      "subject": "기초디자인",
+      "url": "https://jinminson2.github.io/greensum-shorts-studio/counsel/img/works/cau-2026.jpg",
+      "source": "2026 정시 본원직영 · 기초디자인"
+    },
+    {
+      "university": "한양대 서울",
+      "aliases": [
+        "한양대",
+        "한양대학교"
+      ],
+      "year": "2026",
+      "type": "정시",
+      "subject": "기초디자인",
+      "url": "https://jinminson2.github.io/greensum-shorts-studio/counsel/img/works/hanyang-seoul-2026.jpg",
+      "source": "2026 정시 본원직영 · 기초디자인"
+    },
+    {
+      "university": "서경대",
+      "aliases": [
+        "서경대학교"
+      ],
+      "year": "2026",
+      "type": "수시",
+      "subject": "기초디자인",
+      "url": "https://jinminson2.github.io/greensum-shorts-studio/counsel/img/works/seokyeong-2026.jpg",
+      "source": "2026 수시 본원직영"
+    },
+    {
+      "university": "인하대",
+      "aliases": [
+        "인하대학교"
+      ],
+      "year": "2026",
+      "type": "수시",
+      "subject": "기초디자인",
+      "url": "https://jinminson2.github.io/greensum-shorts-studio/counsel/img/works/inha-2026.jpg",
+      "source": "2026 수시 캠퍼스 · 목포"
+    },
+    {
+      "university": "단국대",
+      "aliases": [
+        "단국대학교",
+        "단국대 죽전"
+      ],
+      "year": "2026",
+      "type": "정시",
+      "subject": "기초디자인",
+      "url": "https://jinminson2.github.io/greensum-shorts-studio/counsel/img/works/dankook-2026.jpg",
+      "source": "2026 정시 본원직영 · 기초디자인"
+    },
+    {
+      "university": "가천대",
+      "aliases": [
+        "가천대학교"
+      ],
+      "year": "2026",
+      "type": "수시",
+      "subject": "기초디자인",
+      "url": "https://jinminson2.github.io/greensum-shorts-studio/counsel/img/works/gachon-2026.jpg",
+      "source": "2026 수시 본원직영"
+    },
+    {
+      "university": "백석대",
+      "aliases": [
+        "백석대학교"
+      ],
+      "year": "2026",
+      "type": "수시",
+      "subject": "기초디자인",
+      "url": "https://jinminson2.github.io/greensum-shorts-studio/counsel/img/works/baekseok-2026.jpg",
+      "source": "2026 수시 캠퍼스 · 안산"
+    },
+    {
+      "university": "용인대",
+      "aliases": [
+        "용인대학교"
+      ],
+      "year": "2026",
+      "type": "수시",
+      "subject": "기초디자인",
+      "url": "https://jinminson2.github.io/greensum-shorts-studio/counsel/img/works/yongin-2026.jpg",
+      "source": "2026 수시 캠퍼스 · 광주"
+    },
+    {
+      "university": "서울예술대",
+      "aliases": [
+        "서울예대",
+        "서울예술대학교"
+      ],
+      "year": "2026",
+      "type": "수시",
+      "subject": "기초디자인",
+      "url": "https://jinminson2.github.io/greensum-shorts-studio/counsel/img/works/seoularts-2026.jpg",
+      "source": "2026 수시 캠퍼스 · 광주"
+    },
+    {
+      "university": "한경대",
+      "aliases": [
+        "한경대학교",
+        "한국공대"
+      ],
+      "year": "2026",
+      "type": "정시",
+      "subject": "기초디자인",
+      "url": "https://jinminson2.github.io/greensum-shorts-studio/counsel/img/works/hankyung-2026.jpg",
+      "source": "2026 정시 본원직영 · 기초디자인"
+    },
+    {
+      "university": "남서울대",
+      "aliases": [
+        "남서울대학교"
+      ],
+      "year": "2026",
+      "type": "정시",
+      "subject": "기초디자인",
+      "url": "https://jinminson2.github.io/greensum-shorts-studio/counsel/img/works/namseoul-2026.jpg",
+      "source": "2026 정시 본원직영 · 기초디자인"
+    },
+    {
+      "university": "호서대",
+      "aliases": [
+        "호서대학교"
+      ],
+      "year": "2026",
+      "type": "수시",
+      "subject": "기초디자인",
+      "url": "https://jinminson2.github.io/greensum-shorts-studio/counsel/img/works/hoseo-2026.jpg",
+      "source": "2026 수시 캠퍼스 · 안산"
+    },
+    {
+      "university": "평택대",
+      "aliases": [
+        "평택대학교"
+      ],
+      "year": "2026",
+      "type": "수시",
+      "subject": "기초디자인",
+      "url": "https://jinminson2.github.io/greensum-shorts-studio/counsel/img/works/pyeongtaek-2026.jpg",
+      "source": "2026 수시 캠퍼스 · 광주"
+    },
+    {
+      "university": "인천대",
+      "aliases": [
+        "인천대학교"
+      ],
+      "year": "2026",
+      "type": "정시",
+      "subject": "기초디자인",
+      "url": "https://jinminson2.github.io/greensum-shorts-studio/counsel/img/works/incheon-2026.jpg",
+      "source": "2026 정시 캠퍼스 · 안산"
+    },
+    {
+      "university": "한세대",
+      "aliases": [
+        "한세대학교"
+      ],
+      "year": "2026",
+      "type": "정시",
+      "subject": "기초디자인",
+      "url": "https://jinminson2.github.io/greensum-shorts-studio/counsel/img/works/hansei-2026.jpg",
+      "source": "2026 정시 본원직영 · 기초디자인"
+    },
+    {
+      "university": "건국대 글로컬",
+      "aliases": [
+        "건국대 글로컬캠퍼스",
+        "건글"
+      ],
+      "year": "2026",
+      "type": "수시",
+      "subject": "기초디자인",
+      "url": "https://jinminson2.github.io/greensum-shorts-studio/counsel/img/works/konkuk-global-2026.jpg",
+      "source": "2026 수시 캠퍼스 · 울산"
+    },
+    {
+      "university": "한밭대",
+      "aliases": [
+        "한밭대학교"
+      ],
+      "year": "2026",
+      "type": "수시",
+      "subject": "기초디자인",
+      "url": "https://jinminson2.github.io/greensum-shorts-studio/counsel/img/works/hanbat-2026.jpg",
+      "source": "2026 수시 캠퍼스 · 목포"
+    },
+    {
+      "university": "연세대",
+      "aliases": [
+        "연세대학교",
+        "연대"
+      ],
+      "year": "2025",
+      "type": "정시",
+      "subject": "기초디자인",
+      "url": "https://jinminson2.github.io/greensum-shorts-studio/counsel/img/works/yonsei-2025.jpg",
+      "source": "2025 정시 · 3절기디"
+    },
+    {
+      "university": "명지대",
+      "aliases": [
+        "명지대학교",
+        "명지대 용인"
+      ],
+      "year": "2025",
+      "type": "정시",
+      "subject": "기초디자인",
+      "url": "https://jinminson2.github.io/greensum-shorts-studio/counsel/img/works/myongji-2025.jpg",
+      "source": "2025 정시 · 3절기디"
+    },
+    {
+      "university": "충북대",
+      "aliases": [
+        "충북대학교"
+      ],
+      "year": "2025",
+      "type": "정시",
+      "subject": "기초디자인",
+      "url": "https://jinminson2.github.io/greensum-shorts-studio/counsel/img/works/chungbuk-2025.jpg",
+      "source": "2025 정시 · 3절기디"
+    },
+    {
+      "university": "서울시립대",
+      "aliases": [
+        "시립대",
+        "서울시립대학교"
+      ],
+      "year": "2025",
+      "type": "정시",
+      "subject": "사고의전환",
+      "url": "https://jinminson2.github.io/greensum-shorts-studio/counsel/img/works/uos-2025.jpg",
+      "source": "2025 정시 · 3절기디"
+    },
+    {
+      "university": "한국예술종합학교",
+      "aliases": [
+        "한예종",
+        "한국예술종합학교"
+      ],
+      "year": "2025",
+      "type": "정시",
+      "subject": "사고의전환",
+      "url": "https://jinminson2.github.io/greensum-shorts-studio/counsel/img/works/karts-2025.jpg",
+      "source": "2025 정시 · 서울대, 한예종"
+    }
+  ]
+}
