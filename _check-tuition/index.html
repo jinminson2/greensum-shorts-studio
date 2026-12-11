@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="robots" content="noindex">
+<title>check</title>
+<style>
+html,body{margin:0;padding:0;background:#9aa0a6;font:12px sans-serif}
+.row{display:flex;flex-wrap:wrap;gap:0;align-items:flex-start}
+iframe{border:0;width:390px;height:844px;display:block;background:#fff}
+</style></head>
+<body>
+<div class="row">
+  <iframe id="f1" src="../winter-anisum/?v=check1"></iframe>
+  <iframe id="f2" src="../winter-anisum/?v=check2"></iframe>
+  <iframe id="f3" src="../winter-anisum/?v=check3"></iframe>
+  <iframe id="f4" src="../winter-greensum/?v=check4"></iframe>
+</div>
+<script>
+function ready(f){return new Promise(r=>{if(f.contentDocument.readyState==='complete')r();else f.addEventListener('load',r,{once:true})});}
+function wait(ms){return new Promise(r=>setTimeout(r,ms));}
+const an=i=>document.getElementById('f'+i).contentWindow;
+Promise.all([1,2,3,4].map(i=>ready(document.getElementById('f'+i)))).then(async()=>{
+  await wait(1200);
+  const w1=an(1), d1=w1.document;
+  const t1=d1.querySelector('.tuition-btn');
+  w1.scrollTo(0, t1.getBoundingClientRect().top + w1.scrollY - 420);
+
+  const w2=an(2), d2=w2.document;
+  d2.querySelector('.tuition-btn').click();
+  await wait(400);
+  w2.document.querySelector('.tsn-body').scrollTop = 0;
+
+  const w3=an(3), d3=w3.document;
+  d3.querySelector('.tuition-btn').click();
+  await wait(400);
+  d3.querySelector('.tsn-notes').scrollIntoView({block:'center'});
+
+  const w4=an(4), d4=w4.document;
+  d4.querySelector('[data-tuition="g1"]').click();
+  await wait(400);
+  d4.querySelector('[data-tsn-panel="g1"] .tsn-notes').scrollIntoView({block:'center'});
+
+  await wait(600);
+  document.title='ready';
+});
+</script>
+</body></html>
