@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="robots" content="noindex">
+<title>check</title>
+<style>
+html,body{margin:0;padding:0;background:#9aa0a6;font:12px sans-serif}
+.row{display:flex;gap:0;align-items:flex-start}
+iframe{border:0;width:390px;height:844px;display:block;background:#fff}
+</style></head>
+<body>
+<div class="row">
+  <iframe id="gs" src="../winter-greensum/?v=20261211c"></iframe>
+  <iframe id="an" src="../winter-anisum/?v=20261211c"></iframe>
+</div>
+<script>
+function ready(f){return new Promise(r=>{if(f.contentDocument.readyState==='complete')r();else f.addEventListener('load',r,{once:true})});}
+Promise.all([ready(document.getElementById('gs')),ready(document.getElementById('an'))]).then(()=>{
+  setTimeout(()=>{
+    const gs=document.getElementById('gs').contentWindow;
+    const an=document.getElementById('an').contentWindow;
+    const b1=gs.document.querySelector('.panel:not([hidden]) .tuition-btn');
+    gs.scrollTo(0, b1.getBoundingClientRect().top + gs.scrollY - 560);
+    const b2=an.document.querySelector('#cards + .block .tuition-btn');
+    an.scrollTo(0, b2.getBoundingClientRect().top + an.scrollY - 560);
+    document.title='scrolled';
+  },1500);
+});
+</script>
+</body></html>
