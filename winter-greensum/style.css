@@ -532,6 +532,8 @@ a{color:inherit}
 .tsn-notes{margin-top:14px;padding:12px 14px 13px 28px;background:var(--tint);border-radius:12px}
 .tsn-notes li{font-size:13.5px;line-height:1.62;color:#5A675F}
 .tsn-notes li + li{margin-top:5px}
+.tsn-notes li.is-em{color:var(--green);font-weight:800}
+.tsn-notes li.is-em::marker{color:var(--gold)}
 
 .tsn-doc{margin-top:16px}
 .tsn-doc img{

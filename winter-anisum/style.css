@@ -186,6 +186,18 @@ a{color:inherit}
   color:var(--muted);
   line-height:1.6;
 }
+.note-target{
+  margin-top:14px;
+  padding:12px 14px;
+  border-radius:12px;
+  background:rgba(255,91,119,.10);
+  border:1px solid rgba(255,91,119,.42);
+  font-size:15px;
+  font-weight:800;
+  color:#FFE7EA;
+  line-height:1.5;
+  letter-spacing:-0.02em;
+}
 
 /* ── cards ──────────────────────────────── */
 .cards-block{padding-bottom:4px}
@@ -359,6 +371,16 @@ a{color:inherit}
 .tsn-body{flex:1 1 auto;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
 .tsn-inner{max-width:600px;margin:0 auto;padding:18px 18px calc(env(safe-area-inset-bottom) + 30px)}
 
+.tsn-target{
+  margin:0 0 16px;
+  padding:13px 14px;
+  border-radius:13px;
+  background:rgba(255,91,119,.12);
+  border:1px solid rgba(255,91,119,.45);
+  text-align:center;
+}
+.tsn-target b{display:block;font-size:16px;font-weight:800;color:#FFE7EA;letter-spacing:-0.03em}
+.tsn-target span{display:block;margin-top:4px;font-size:13.5px;font-weight:800;color:var(--coral);letter-spacing:-0.01em}
 .tsn-panel{margin-top:2px}
 .tsn-head{font-size:18px;font-weight:800;color:#fff;letter-spacing:-0.03em}
 .tsn-head span{display:block;margin-top:3px;font-size:13.5px;font-weight:600;color:var(--muted);letter-spacing:0}
@@ -414,6 +436,8 @@ a{color:inherit}
 .tsn-notes{margin-top:14px;padding:12px 14px 13px 28px;background:rgba(255,255,255,.04);border-radius:12px}
 .tsn-notes li{font-size:13.5px;line-height:1.62;color:#A9B1BD}
 .tsn-notes li + li{margin-top:5px}
+.tsn-notes li.is-em{font-weight:800;color:#FFFFFF}
+.tsn-notes li.is-em::marker{color:var(--coral)}
 
 .tsn-doc{margin-top:16px}
 .tsn-doc img{width:100%;border-radius:12px;border:1px solid var(--line);cursor:zoom-in}
