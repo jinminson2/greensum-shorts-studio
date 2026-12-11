@@ -5,6 +5,8 @@
   var lb = document.getElementById("lb");
   var lbTrack = lb ? lb.querySelector(".lb-track") : null;
   var lbCount = lb ? lb.querySelector(".lb-count") : null;
+  var lbHint = lb ? lb.querySelector(".lb-hint") : null;
+  var sheet = document.getElementById("tsn");
   var lbFiles = [];
   var lbIndex = 0;
   var lbRatio = 1.25;
@@ -48,6 +50,7 @@
     lbFiles = files;
     lbRatio = ratio || 1.25;
     paintLb();
+    if (lbHint) lbHint.textContent = files.length > 1 ? "좌우로 넘겨 보세요" : "닫기를 누르면 돌아갑니다";
     lb.hidden = false;
     document.body.style.overflow = "hidden";
     requestAnimationFrame(function () {
@@ -58,7 +61,7 @@
   function closeLb() {
     if (!lb) return;
     lb.hidden = true;
-    document.body.style.overflow = "";
+    document.body.style.overflow = sheet && !sheet.hidden ? "hidden" : "";
   }
 
   if (lb) {
@@ -267,5 +270,118 @@
 
     var hash = (location.hash || "").replace("#", "");
     if (hash && document.getElementById("panel-" + hash)) select(hash, false);
+  }
+
+  /* ── 교습비 · 납부 안내 ──────────────── */
+  if (sheet) {
+    var tsnBody = sheet.querySelector(".tsn-body");
+    var tTabs = [].slice.call(sheet.querySelectorAll("[data-tsn-tab]"));
+    var tPanels = [].slice.call(sheet.querySelectorAll("[data-tsn-panel]"));
+    var lastFocus = null;
+
+    function tsnSelect(key) {
+      var known = false;
+      tPanels.forEach(function (p) {
+        if (p.getAttribute("data-tsn-panel") === key) known = true;
+      });
+      if (!known && tPanels.length) key = tPanels[0].getAttribute("data-tsn-panel");
+
+      tTabs.forEach(function (t) {
+        var on = t.getAttribute("data-tsn-tab") === key;
+        t.classList.toggle("is-on", on);
+        t.setAttribute("aria-selected", on ? "true" : "false");
+      });
+      tPanels.forEach(function (p) {
+        p.hidden = p.getAttribute("data-tsn-panel") !== key;
+      });
+      if (tsnBody) tsnBody.scrollTop = 0;
+    }
+
+    function openSheet(key) {
+      lastFocus = document.activeElement;
+      if (key) tsnSelect(key);
+      sheet.hidden = false;
+      document.body.style.overflow = "hidden";
+      var close = sheet.querySelector(".tsn-close");
+      if (close) close.focus({ preventScroll: true });
+    }
+
+    function closeSheet() {
+      sheet.hidden = true;
+      document.body.style.overflow = "";
+      if (lastFocus && lastFocus.focus) lastFocus.focus({ preventScroll: true });
+    }
+
+    [].slice.call(document.querySelectorAll("[data-tuition]")).forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        var key = btn.getAttribute("data-tuition");
+        openSheet(key && key !== "all" ? key : "");
+      });
+    });
+
+    tTabs.forEach(function (t) {
+      t.addEventListener("click", function () {
+        tsnSelect(t.getAttribute("data-tsn-tab"));
+      });
+    });
+
+    var tsnClose = sheet.querySelector(".tsn-close");
+    if (tsnClose) tsnClose.addEventListener("click", closeSheet);
+
+    document.addEventListener("keydown", function (e) {
+      if (sheet.hidden) return;
+      if (lb && !lb.hidden) return;
+      if (e.key === "Escape") closeSheet();
+    });
+
+    /* 원본 안내문 크게 보기 */
+    [].slice.call(sheet.querySelectorAll("[data-zoom]")).forEach(function (img) {
+      img.addEventListener("click", function () {
+        var w = parseFloat(img.getAttribute("width")) || 1000;
+        var h = parseFloat(img.getAttribute("height")) || 1000;
+        openLb([img.currentSrc || img.src], 0, h / w);
+      });
+    });
+
+    /* 계좌번호 복사 */
+    [].slice.call(sheet.querySelectorAll("[data-copy]")).forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        var text = btn.getAttribute("data-copy") || "";
+        var plain = text.replace(/[^0-9]/g, "");
+
+        function done() {
+          btn.textContent = "복사됨";
+          btn.classList.add("is-done");
+          setTimeout(function () {
+            btn.textContent = "계좌 복사";
+            btn.classList.remove("is-done");
+          }, 1800);
+        }
+
+        function legacy() {
+          var ta = document.createElement("textarea");
+          ta.value = text;
+          ta.setAttribute("readonly", "");
+          ta.style.position = "fixed";
+          ta.style.top = "-1000px";
+          document.body.appendChild(ta);
+          ta.select();
+          var ok = false;
+          try {
+            ok = document.execCommand("copy");
+          } catch (err) {
+            ok = false;
+          }
+          document.body.removeChild(ta);
+          if (ok) done();
+        }
+
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(plain).then(done, legacy);
+        } else {
+          legacy();
+        }
+      });
+    });
   }
 })();

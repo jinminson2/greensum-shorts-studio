@@ -14,14 +14,17 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#0E3A2C">
 <link rel="icon" href="data:,">
-<link rel="stylesheet" href="style.css?v=20261211">
+<link rel="stylesheet" href="style.css?v=20261211b">
 </head>
 <body>
 
 <div class="page">
 
   <header class="hero">
-    <p class="brand">목동 그린섬 미술학원</p>
+    <div class="hero-top">
+      <p class="brand">목동 그린섬 미술학원</p>
+      <button class="hero-tuition" type="button" data-tuition="all">교습비 안내</button>
+    </div>
     <h1>2026 겨울특강</h1>
     <p class="lead">겨울방학 두 달, 학년에 맞는 과정으로 실기를 채웁니다.</p>
   </header>
@@ -43,6 +46,14 @@
         <div><dt>과정</dt><dd>실기 집중 케어 · 학생부 집중 케어</dd></div>
       </dl>
       <p class="note">미술 전공을 학생부와 연결하고 싶은 중3, 고교 진학을 앞둔 예비 고1을 위한 4주 과정입니다.</p>
+
+      <button class="tuition-btn" type="button" data-tuition="m3">
+        <span class="tb-text">
+          <span class="tb-main">교습비 · 납부 안내 보기</span>
+          <span class="tb-sub">실기+서류 490,000원 · 서류면접 단독 325,000원</span>
+        </span>
+        <span class="tb-arrow" aria-hidden="true">›</span>
+      </button>
 
       <div class="viewer" data-gallery id="gallery-1" data-ratio="1.25"
            data-files="img/g1-01.jpg,img/g1-02.jpg,img/g1-03.jpg,img/g1-04.jpg,img/g1-05.jpg,img/g1-06.jpg,img/g1-07.jpg,img/g1-08.jpg">
@@ -67,6 +78,15 @@
       </dl>
       <p class="note">학생 개개인의 시작점과 목표에 맞춰 반별 커리큘럼으로 진행합니다.</p>
 
+      <button class="tuition-btn" type="button" data-tuition="g1">
+        <span class="tb-text">
+          <span class="tb-main">고1 겨울특강 교습비 · 납부 안내 보기</span>
+          <span class="tb-sub">총 1,422,200원 · 2회 분할납부</span>
+        </span>
+        <span class="tb-arrow" aria-hidden="true">›</span>
+      </button>
+      <button class="tuition-alt" type="button" data-tuition="g2">고2 겨울특강 교습비 보기 (1,526,200원) ›</button>
+
       <div class="viewer" data-gallery id="gallery-2" data-ratio="1.25"
            data-files="img/g2-01.jpg,img/g2-02.jpg,img/g2-03.jpg,img/g2-04.jpg,img/g2-05.jpg,img/g2-06.jpg,img/g2-07.jpg,img/g2-08.jpg,img/g2-09.jpg">
         <div class="frame"><div class="track"></div></div>
@@ -89,6 +109,14 @@
         <div><dt>방식</dt><dd>매주 1회 전원 모의실험 · 1:1 피드백</dd></div>
       </dl>
       <p class="note">제한된 시간 안에 완성하는 힘을 기르는, 고3을 앞둔 겨울 9주 과정입니다.</p>
+
+      <button class="tuition-btn" type="button" data-tuition="g2">
+        <span class="tb-text">
+          <span class="tb-main">고2 겨울특강 교습비 · 납부 안내 보기</span>
+          <span class="tb-sub">총 1,526,200원 · 2회 분할납부</span>
+        </span>
+        <span class="tb-arrow" aria-hidden="true">›</span>
+      </button>
 
       <div class="viewer" data-gallery id="gallery-3" data-ratio="1.25"
            data-files="img/g3-01.jpg,img/g3-02.jpg,img/g3-03.jpg,img/g3-04.jpg,img/g3-05.jpg,img/g3-06.jpg,img/g3-07.jpg">
@@ -132,6 +160,119 @@
 
 </div>
 
+<div class="tsn" id="tsn" role="dialog" aria-modal="true" aria-labelledby="tsn-title" hidden>
+  <div class="tsn-bar">
+    <div class="tsn-bar-txt">
+      <p class="tsn-kicker">TUITION</p>
+      <p class="tsn-title" id="tsn-title">교습비 · 납부 안내</p>
+    </div>
+    <button class="tsn-close" type="button" aria-label="닫기">닫기</button>
+  </div>
+
+  <div class="tsn-body">
+    <div class="tsn-inner">
+      <div class="tsn-tabs" role="tablist" aria-label="학년 선택">
+        <button class="tsn-tab is-on" type="button" role="tab" aria-selected="true" data-tsn-tab="m3">중3 올인원</button>
+        <button class="tsn-tab" type="button" role="tab" aria-selected="false" data-tsn-tab="g1">고1 특강</button>
+        <button class="tsn-tab" type="button" role="tab" aria-selected="false" data-tsn-tab="g2">고2 특강</button>
+      </div>
+
+      <article class="tsn-panel" data-tsn-panel="m3">
+        <p class="tsn-head">중3 올인원 <span>서류면접 대비 포함 · 4주</span></p>
+        <div class="tsn-prices">
+          <div class="tsn-price"><span>실기1 + 서류1 병행 수강</span><b>490,000<em>원</em></b></div>
+          <div class="tsn-price"><span>서류면접 단독 수강</span><b>325,000<em>원</em></b></div>
+        </div>
+        <dl class="tsn-facts">
+          <div><dt>수업 기간</dt><dd>1/5 · 12 · 19 · 26 <span>(총 4회)</span></dd></div>
+          <div><dt>수업 시간</dt><dd>매주 화요일 18:00 – 21:00 <span>(3시간)</span></dd></div>
+          <div><dt>등록 마감</dt><dd>1/2(토)까지</dd></div>
+        </dl>
+        <ul class="tsn-notes">
+          <li>서류 면접 대비 수업은 1월 매주 화요일(회당 3시간)이며, 개인 사유 등 보강은 불가합니다.</li>
+          <li>실기 수업은 서류면접 대비 수강과 별도의 요일에 진행됩니다.</li>
+          <li>개인별 수업 일정 및 변동 사항은 담임 선생님과 상담 후 진행해 주세요.</li>
+        </ul>
+        <figure class="tsn-doc">
+          <img src="img/tuition-m3.jpg" width="1000" height="1374" loading="lazy" decoding="async"
+               alt="중3 올인원 교습비 안내문 — 실기1+서류1 병행 490,000원, 서류면접 단독 325,000원" data-zoom>
+          <figcaption>안내문 원본 — 누르면 크게 볼 수 있습니다.</figcaption>
+        </figure>
+      </article>
+
+      <article class="tsn-panel" data-tsn-panel="g1" hidden>
+        <p class="tsn-head">고1 겨울특강 <span>특강 3T · 총 26회</span></p>
+        <div class="tsn-prices one">
+          <div class="tsn-price"><span>총 교습비 (특강 3T 수강, 총 26회)</span><b>1,422,200<em>원</em></b></div>
+        </div>
+        <div class="tsn-split">
+          <p class="tsn-split-label">분할납부 안내</p>
+          <div class="tsn-split-row"><span class="tag">1차</span><span class="when">12/29(화)</span><b>765,800원</b></div>
+          <div class="tsn-split-row"><span class="tag">2차</span><span class="when">2/2(화)</span><b>656,400원</b></div>
+        </div>
+        <dl class="tsn-facts">
+          <div><dt>특강 기간</dt><dd>12/30(수) – 2/28(일) <span>(총 9주 · 26회 수업 · 1/1 특강 없음)</span></dd></div>
+          <div><dt>수업 시간</dt><dd>수·목·금 특강 오후 12 – 17시<br>주말 정규 (토 9 – 13 · 일 14 – 18)</dd></div>
+        </dl>
+        <ul class="tsn-notes">
+          <li>상기 금액은 고1 특강 3T(주 3회, 총 26회) 기준 교습비입니다.</li>
+          <li>납부는 분할납부(1차+2차)로 진행되며, 기한 내 납부 부탁드립니다.</li>
+          <li>요일 선택에 따라 교습비는 상이할 수 있습니다.</li>
+          <li>현재 안내문은 특강 교습비(12/30 – 2/28)로, 1월·2월 정규 교습비는 별도로 책정됩니다.</li>
+          <li>겨울 특강은 평소 정규 교습비와 납부일이 상이하니 참고해 주세요.</li>
+        </ul>
+        <figure class="tsn-doc">
+          <img src="img/tuition-g1.jpg" width="1000" height="1374" loading="lazy" decoding="async"
+               alt="고1 겨울특강 교습비 안내문 — 총 1,422,200원, 1차 765,800원 · 2차 656,400원" data-zoom>
+          <figcaption>안내문 원본 — 누르면 크게 볼 수 있습니다.</figcaption>
+        </figure>
+        <button class="tsn-jump" type="button" data-tuition="g2">고2 겨울특강 교습비도 보기 ›</button>
+      </article>
+
+      <article class="tsn-panel" data-tsn-panel="g2" hidden>
+        <p class="tsn-head">고2 겨울특강 <span>특강 3T · 총 26회</span></p>
+        <div class="tsn-prices one">
+          <div class="tsn-price"><span>총 교습비 (특강 3T 수강, 총 26회)</span><b>1,526,200<em>원</em></b></div>
+        </div>
+        <div class="tsn-split">
+          <p class="tsn-split-label">분할납부 안내</p>
+          <div class="tsn-split-row"><span class="tag">1차</span><span class="when">12/29(화)</span><b>821,800원</b></div>
+          <div class="tsn-split-row"><span class="tag">2차</span><span class="when">2/2(화)</span><b>704,400원</b></div>
+        </div>
+        <dl class="tsn-facts">
+          <div><dt>특강 기간</dt><dd>12/30(수) – 2/28(일) <span>(총 9주 · 26회 수업 · 1/1 특강 없음)</span></dd></div>
+          <div><dt>수업 시간</dt><dd>수·목·금 특강 오후 12 – 17시<br>주말 정규 (토 9 – 14 · 일 15 – 20)</dd></div>
+        </dl>
+        <ul class="tsn-notes">
+          <li>상기 금액은 고2 특강 3T(주 3회, 총 26회) 기준 교습비입니다.</li>
+          <li>납부는 분할납부(1차+2차)로 진행되며, 기한 내 납부 부탁드립니다.</li>
+          <li>요일 선택에 따라 교습비는 상이할 수 있습니다.</li>
+          <li>현재 안내문은 특강 교습비(12/30 – 2/28)로, 1월·2월 정규 교습비는 별도로 책정됩니다.</li>
+          <li>겨울 특강은 평소 정규 교습비와 납부일이 상이하니 참고해 주세요.</li>
+        </ul>
+        <figure class="tsn-doc">
+          <img src="img/tuition-g2.jpg" width="1000" height="1374" loading="lazy" decoding="async"
+               alt="고2 겨울특강 교습비 안내문 — 총 1,526,200원, 1차 821,800원 · 2차 704,400원" data-zoom>
+          <figcaption>안내문 원본 — 누르면 크게 볼 수 있습니다.</figcaption>
+        </figure>
+      </article>
+
+      <div class="tsn-pay">
+        <p class="tsn-pay-label">교습비 납부 방법</p>
+        <p class="tsn-pay-way">계좌 입금 · 카드 결제 · 서울페이(제로페이) 가능</p>
+        <div class="tsn-acct">
+          <div class="tsn-acct-txt">
+            <p class="bank">농협은행 그린섬 미술학원</p>
+            <p class="num">317-0013-4990-11</p>
+          </div>
+          <button class="tsn-copy" type="button" data-copy="317-0013-4990-11">계좌 복사</button>
+        </div>
+        <a class="tsn-call" href="tel:023376141">문의 전화 02-337-6141</a>
+      </div>
+    </div>
+  </div>
+</div>
+
 <div class="lb" id="lb" role="dialog" aria-modal="true" aria-label="이미지 크게 보기" hidden>
   <div class="lb-bar">
     <span class="lb-count"><b>1</b> / 8</span>
@@ -141,6 +282,6 @@
   <p class="lb-hint">좌우로 넘겨 보세요</p>
 </div>
 
-<script src="app.js?v=20261211"></script>
+<script src="app.js?v=20261211b"></script>
 </body>
 </html>
