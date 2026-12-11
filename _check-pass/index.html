@@ -6,11 +6,18 @@ html,body{margin:0;padding:0;background:#9aa0a6;font:12px sans-serif}
 iframe{border:0;width:390px;height:844px;display:block;background:#fff}
 </style></head>
 <body>
-<iframe id="f1" src="../winter-greensum/?v=check-pass1"></iframe>
+<iframe id="f1" src="../winter-greensum/?v=check-pass2"></iframe>
 <script>
 const f = document.getElementById('f1');
 f.addEventListener('load', () => {
-  setTimeout(() => { document.title = 'ready'; }, 1200);
+  const d = f.contentDocument;
+  const s = d.createElement('style');
+  s.textContent = 'html::-webkit-scrollbar,body::-webkit-scrollbar{display:none}html{scrollbar-width:none}';
+  d.head.appendChild(s);
+  const img = d.querySelector('.pass-media img');
+  const done = () => setTimeout(() => { document.title = 'ready'; }, 600);
+  if (img && !img.complete) { img.addEventListener('load', done, { once: true }); img.addEventListener('error', done, { once: true }); }
+  else done();
 }, { once: true });
 </script>
 </body></html>
