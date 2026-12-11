@@ -22,6 +22,8 @@ body{
   font-size:17px;
   line-height:1.62;
   letter-spacing:-0.01em;
+  word-break:keep-all;
+  overflow-wrap:break-word;
   -webkit-font-smoothing:antialiased;
 }
 
