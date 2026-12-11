@@ -74,7 +74,7 @@ a{color:inherit}
   color:rgba(255,255,255,.82);
 }
 /* ── 2027 수시합격 배너 ─────────────────── */
-.pass{padding:18px 16px 0}
+.pass{padding:18px 16px 14px}
 .pass-card{
   border:1px solid var(--line);
   border-radius:var(--radius);
@@ -96,23 +96,18 @@ a{color:inherit}
   aspect-ratio:1672 / 941;
   object-fit:contain;
 }
-.pass-hint{
-  position:absolute;
-  right:9px;bottom:9px;
-  padding:5px 10px;
-  border-radius:999px;
-  background:rgba(10,21,18,.62);
-  color:#F3EAD8;
+.pass-media:active img{filter:brightness(.97)}
+
+.pass-msg{padding:14px 16px 16px;background:var(--tint);border-top:1px solid var(--line)}
+.pass-head{display:flex;align-items:baseline;justify-content:space-between;gap:10px}
+.pass-tap{
+  flex:0 0 auto;
   font-size:11.5px;
   font-weight:700;
-  line-height:1.2;
+  color:var(--muted);
   letter-spacing:-0.01em;
-  -webkit-backdrop-filter:blur(6px);
-  backdrop-filter:blur(6px);
+  white-space:nowrap;
 }
-.pass-media:active .pass-hint{background:rgba(10,21,18,.78)}
-
-.pass-msg{padding:15px 16px 16px;background:var(--tint);border-top:1px solid var(--line)}
 .pass-title{
   font-size:11.5px;
   font-weight:800;
@@ -793,7 +788,7 @@ a{color:inherit}
   .page{border-radius:22px;overflow:hidden;box-shadow:0 24px 60px -30px rgba(22,34,28,.45)}
   .hero{padding:38px 34px 32px}
   .hero h1{font-size:38px}
-  .pass{padding:22px 22px 0}
+  .pass{padding:22px 22px 16px}
   .pass-msg{padding:17px 20px 18px}
   .pass-line{font-size:16.5px}
   .panel{padding:30px 28px 34px}
