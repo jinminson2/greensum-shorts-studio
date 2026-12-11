@@ -14,7 +14,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#0E3A2C">
 <link rel="icon" href="data:,">
-<link rel="stylesheet" href="style.css?v=20261211d">
+<link rel="stylesheet" href="style.css?v=20261212a">
 </head>
 <body>
 
@@ -28,6 +28,22 @@
     <h1>2026 겨울특강</h1>
     <p class="lead">겨울방학 두 달, 학년에 맞는 과정으로 실기를 채웁니다.</p>
   </header>
+
+  <section class="pass" aria-labelledby="pass-title">
+    <div class="pass-card">
+      <button class="pass-media" type="button" data-pz="img/pass-2027.jpg" aria-label="2027 수시합격 명단 크게 보기">
+        <img src="img/pass-2027.jpg" width="1400" height="788" loading="lazy" decoding="async"
+             alt="2027 수시합격 대박 진행중 — 서울대학교 디자인학부 2명, 한예종 디자인과 2명, 고려대 미디어학부, 연세대 통합디자인, 성균관대 영상학과, 홍익대 서울·세종 합격">
+        <span class="pass-hint" aria-hidden="true">눌러서 크게 보기</span>
+      </button>
+      <div class="pass-msg">
+        <h2 class="pass-title" id="pass-title">2027 수시 합격</h2>
+        <p class="pass-line">2027 수시 최상위부터 인서울대학까지<br>목동그린섬은 올해도 해내고 있습니다.</p>
+        <p class="pass-line sub">다음의 합격 주인공은 자녀분들입니다.</p>
+        <p class="pass-sign">- 목동 그린섬 손진민 원장 -</p>
+      </div>
+    </div>
+  </section>
 
   <nav class="tabs" role="tablist" aria-label="과정 선택">
     <button class="tab is-on" id="tab-1" role="tab" aria-selected="true" aria-controls="panel-1" data-tab="1">중3 예비고1</button>
@@ -273,6 +289,17 @@
   </div>
 </div>
 
+<div class="pz" id="pz" role="dialog" aria-modal="true" aria-label="2027 수시합격 명단 크게 보기" hidden>
+  <div class="pz-bar">
+    <p class="pz-title">2027 수시 합격</p>
+    <button class="pz-close" type="button" aria-label="닫기">닫기</button>
+  </div>
+  <div class="pz-scroll" id="pz-scroll">
+    <img class="pz-img" alt="2027 수시합격 명단" decoding="async">
+  </div>
+  <p class="pz-hint">손가락으로 밀어서 보세요 · 두 손가락으로 확대할 수 있습니다</p>
+</div>
+
 <div class="lb" id="lb" role="dialog" aria-modal="true" aria-label="이미지 크게 보기" hidden>
   <div class="lb-bar">
     <span class="lb-count"><b>1</b> / 8</span>
@@ -282,6 +309,6 @@
   <p class="lb-hint">좌우로 넘겨 보세요</p>
 </div>
 
-<script src="app.js?v=20261211d"></script>
+<script src="app.js?v=20261212a"></script>
 </body>
 </html>

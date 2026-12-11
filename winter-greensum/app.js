@@ -89,6 +89,69 @@
     });
   }
 
+  /* ── 2027 수시합격 배너 확대 ───────────── */
+  var pz = document.getElementById("pz");
+  var pzBtn = document.querySelector("[data-pz]");
+  if (pz && pzBtn) {
+    var pzScroll = document.getElementById("pz-scroll");
+    var pzImg = pz.querySelector(".pz-img");
+    var pzCloseBtn = pz.querySelector(".pz-close");
+    var pzSrc = pzBtn.getAttribute("data-pz") || "";
+    var pzLast = null;
+
+    function pzFit() {
+      if (!pzImg || !pzImg.naturalWidth) return;
+      var ratio = pzImg.naturalWidth / pzImg.naturalHeight;
+      var w = Math.round((pzScroll.clientHeight - 4) * ratio);
+      if (w > pzImg.naturalWidth) w = pzImg.naturalWidth;
+      if (w < pzScroll.clientWidth) w = pzScroll.clientWidth;
+      pzImg.style.width = w + "px";
+    }
+
+    function openPz() {
+      if (!pzSrc) return;
+      pzLast = document.activeElement;
+      if (pzImg.getAttribute("src") !== pzSrc) pzImg.src = pzSrc;
+      pz.hidden = false;
+      document.body.style.overflow = "hidden";
+      requestAnimationFrame(function () {
+        pzFit();
+        pzScroll.scrollLeft = 0;
+      });
+      if (pzCloseBtn) pzCloseBtn.focus({ preventScroll: true });
+    }
+
+    function closePz() {
+      if (pz.hidden) return;
+      pz.hidden = true;
+      document.body.style.overflow = sheet && !sheet.hidden ? "hidden" : "";
+      if (pzLast && pzLast.focus) pzLast.focus({ preventScroll: true });
+    }
+
+    pzBtn.addEventListener("click", openPz);
+    if (pzCloseBtn) pzCloseBtn.addEventListener("click", closePz);
+    pzImg.addEventListener("load", function () {
+      if (!pz.hidden) pzFit();
+    });
+    pzScroll.addEventListener(
+      "wheel",
+      function (e) {
+        if (Math.abs(e.deltaY) <= Math.abs(e.deltaX)) return;
+        if (pzScroll.scrollHeight > pzScroll.clientHeight + 1) return;
+        pzScroll.scrollLeft += e.deltaY;
+        e.preventDefault();
+      },
+      { passive: false }
+    );
+    window.addEventListener("resize", function () {
+      if (!pz.hidden) pzFit();
+    });
+    document.addEventListener("keydown", function (e) {
+      if (pz.hidden) return;
+      if (e.key === "Escape") closePz();
+    });
+  }
+
   /* ── galleries ────────────────────────── */
   var viewers = [].slice.call(document.querySelectorAll("[data-gallery]"));
 
@@ -304,6 +367,10 @@
       document.body.style.overflow = "hidden";
       var close = sheet.querySelector(".tsn-close");
       if (close) close.focus({ preventScroll: true });
+      if (pz && !pz.hidden) {
+        pz.hidden = true;
+        document.body.style.overflow = "hidden";
+      }
     }
 
     function closeSheet() {
