@@ -1,6 +1,7 @@
 /* =========================================================
-   목동그린섬미술학원 · 예비고3 하이퍼 클래스 공지 (모바일 1페이지)
-   화이트 + 네이비·블루 — 깔끔한 에디토리얼 안내지 톤
+   목동그린섬미술학원 · 예비고3 하이퍼 클래스
+   5주 실전 완성 — 공간 · 주제부 연출 · B+ → A권
+   화이트 + 네이비·블루 에디토리얼 안내지
    ========================================================= */
 :root{
   --bg:#FFFFFF;
@@ -61,11 +62,11 @@ button{font:inherit;color:inherit}
 /* ───────────── HERO ───────────── */
 .hero{
   position:relative;
-  padding:28px 20px 34px;
+  padding:28px 20px 32px;
   text-align:center;
   background:
-    radial-gradient(440px 230px at 88% -50px,rgba(37,99,235,.10) 0%,rgba(37,99,235,0) 72%),
-    linear-gradient(180deg,#EEF4FF 0%,#FFFFFF 82%);
+    radial-gradient(440px 230px at 88% -50px,rgba(37,99,235,.11) 0%,rgba(37,99,235,0) 72%),
+    linear-gradient(180deg,#EEF4FF 0%,#FFFFFF 84%);
   border-bottom:1px solid var(--line);
 }
 .hero-inner{position:relative;z-index:1}
@@ -75,28 +76,26 @@ button{font:inherit;color:inherit}
   color:var(--blue-deep);
 }
 
-/* 강사진 배지 (손진민 원장 직강 · 김유빈 · 임진진) */
+/* 강사진 배지 */
 .teacher-badge{
-  display:inline-flex;flex-direction:column;align-items:center;gap:1px;
-  margin:11px 0 0;padding:9px 18px 8px;
+  display:inline-flex;align-items:center;justify-content:center;gap:7px;
+  max-width:100%;
+  margin:11px 0 0;padding:8px 15px 8px 13px;
   border-radius:16px;
   background:var(--navy);color:#fff;
   line-height:1.4;
   box-shadow:0 6px 16px rgba(15,39,74,.18);
 }
-.teacher-badge .tb-main{
-  display:inline-flex;align-items:center;gap:8px;
-  font-size:14px;font-weight:800;letter-spacing:.03em;
-}
 .teacher-badge .tb-dot{
   flex:none;width:6px;height:6px;border-radius:50%;
   background:#7DB0FF;
 }
-.teacher-badge .tb-sub{
-  font-size:12px;font-weight:600;letter-spacing:.03em;color:#B9D0F5;
+.teacher-badge .tb-line{
+  font-size:clamp(10.5px,3.05vw,12.5px);font-weight:800;
+  letter-spacing:.02em;white-space:nowrap;
 }
 
-.hero-title{margin:20px 0 0;font-family:var(--serif);letter-spacing:-.01em}
+.hero-title{margin:18px 0 0;font-family:var(--serif);letter-spacing:-.01em}
 .hero-title .ht-top{
   display:block;
   font-size:clamp(22px,6.4vw,30px);font-weight:700;line-height:1.3;
@@ -112,52 +111,57 @@ button{font:inherit;color:inherit}
   color:transparent;-webkit-text-fill-color:transparent;
 }
 .hero-sub{
-  display:flex;align-items:center;justify-content:center;gap:10px;
-  margin:8px 0 0;
-  font-family:var(--serif);font-size:17px;font-weight:700;letter-spacing:.01em;
+  display:flex;align-items:center;justify-content:center;gap:9px;
+  margin:9px 0 0;
+  font-family:var(--serif);font-size:clamp(15px,4.4vw,18px);font-weight:700;
+  letter-spacing:-.01em;
   color:var(--blue-deep);
 }
-.hero-sub::before,.hero-sub::after{content:"";width:20px;height:2px;border-radius:2px;background:var(--chip-line)}
+.hero-sub::before,.hero-sub::after{content:"";flex:none;width:18px;height:2px;border-radius:2px;background:var(--chip-line)}
 .hero-hook{
-  margin:15px 0 0;
+  margin:14px 0 0;
   font-size:14.5px;line-height:1.72;
   color:var(--ink-soft);
 }
 .hero-hook b{color:var(--navy);font-weight:800}
 
 .hero-flow{
-  list-style:none;display:flex;align-items:center;justify-content:center;gap:7px;
-  margin:16px 0 0;padding:0;
+  list-style:none;display:flex;align-items:center;justify-content:center;gap:6px;
+  margin:15px 0 0;padding:0;flex-wrap:wrap;
 }
 .hero-flow li{
-  padding:5px 12px;border-radius:999px;
+  padding:5px 11px;border-radius:999px;
   border:1px solid var(--chip-line);
   background:#fff;
-  font-size:12.5px;font-weight:700;letter-spacing:.02em;color:var(--blue-deep);
+  font-size:12px;font-weight:800;letter-spacing:.01em;color:var(--blue-deep);
   white-space:nowrap;
 }
 .hero-flow li.hf-arrow{
-  padding:0;border:0;background:none;color:var(--blue);font-size:14px;font-weight:400;
+  padding:0;border:0;background:none;color:var(--blue);font-size:13px;font-weight:500;
 }
 
-.hero-meta{display:flex;flex-wrap:wrap;justify-content:center;gap:7px;margin-top:13px}
+.hero-meta{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin-top:13px}
 .chip{
   display:inline-flex;align-items:center;
-  padding:5px 12px;border-radius:999px;
+  padding:5px 11px;border-radius:999px;
   border:1px solid var(--line);
   background:var(--bg-soft);
-  font-size:12px;font-weight:600;color:var(--ink-soft);letter-spacing:.02em;
+  font-size:12px;font-weight:600;color:var(--ink-soft);letter-spacing:.01em;
+}
+.chip-strong{
+  border-color:var(--chip-line);background:var(--chip-bg);
+  color:var(--blue-deep);font-weight:800;
 }
 
-.hero-cta{display:flex;justify-content:center;gap:9px;margin-top:18px}
+.hero-cta{display:flex;justify-content:center;gap:9px;margin-top:17px}
 .btn{
   display:inline-flex;align-items:center;justify-content:center;
-  min-height:44px;padding:0 21px;border-radius:999px;
+  min-height:44px;padding:0 20px;border-radius:999px;
   font-size:14px;font-weight:700;letter-spacing:.02em;text-decoration:none;
   transition:transform .12s ease, box-shadow .12s ease, background-color .12s ease;
 }
 .btn:active{transform:translateY(1px)}
-.btn-gold{
+.btn-primary{
   background:var(--blue-deep);color:#fff;
   box-shadow:0 8px 18px rgba(29,78,216,.24);
 }
@@ -166,14 +170,46 @@ button{font:inherit;color:inherit}
   background:#fff;
 }
 
-/* ───────────── SECTIONS ───────────── */
-.sec{padding:44px 20px 40px;scroll-margin-top:8px}
-#works,#curriculum{background:var(--bg-soft)}
+/* ───────────── TARGET · 11개 대학 ───────────── */
+.target{
+  padding:32px 20px 30px;
+  background:#fff;
+  border-bottom:1px solid var(--line);
+  text-align:center;
+}
 .kicker{
   display:flex;align-items:center;gap:9px;margin:0;
   font-size:11px;font-weight:800;letter-spacing:.2em;color:var(--blue);
 }
-.kicker::before{content:"";width:22px;height:2px;border-radius:2px;background:var(--blue)}
+.target .kicker{justify-content:center}
+.kicker::before{content:"";flex:none;width:22px;height:2px;border-radius:2px;background:var(--blue)}
+.target-title{
+  margin:10px 0 0;
+  font-family:var(--serif);font-weight:900;
+  font-size:clamp(19px,5.4vw,23px);line-height:1.4;letter-spacing:-.01em;color:var(--navy);
+}
+.target-title em{
+  font-style:normal;
+  background:var(--blue-grad);
+  -webkit-background-clip:text;background-clip:text;
+  color:transparent;-webkit-text-fill-color:transparent;
+}
+.uni-list{
+  list-style:none;display:flex;flex-wrap:wrap;justify-content:center;gap:7px;
+  margin:18px 0 0;padding:0;
+}
+.uni-list li{
+  padding:8px 13px;border-radius:10px;
+  border:1px solid var(--chip-line);background:var(--chip-bg);
+  font-size:13.5px;font-weight:800;line-height:1.3;letter-spacing:-.01em;
+  color:var(--blue-deep);white-space:nowrap;
+}
+.uni-note{margin:14px 0 0;font-size:12px;letter-spacing:.01em;color:var(--muted)}
+.uni-note b{color:var(--navy);font-weight:800}
+
+/* ───────────── SECTIONS ───────────── */
+.sec{padding:44px 20px 42px;scroll-margin-top:8px}
+.sec-soft{background:var(--bg-soft)}
 .sec-title{
   margin:9px 0 0;
   font-family:var(--serif);font-weight:900;
@@ -188,7 +224,7 @@ button{font:inherit;color:inherit}
 .sec-lead{margin:8px 0 0;font-size:13px;line-height:1.62;color:var(--muted)}
 .sec-lead b{color:var(--navy);font-weight:800}
 
-/* ───────────── POINTS ───────────── */
+/* ───────────── POINTS · WHY ───────────── */
 .points{display:grid;gap:14px;margin-top:20px}
 .point{
   position:relative;
@@ -213,44 +249,44 @@ button{font:inherit;color:inherit}
 .point-body{min-width:0;padding-top:1px}
 .point-tag{
   display:inline-block;padding:2px 10px;border-radius:999px;
-  font-size:11px;font-weight:800;letter-spacing:.05em;line-height:1.65;
+  font-size:10.5px;font-weight:800;letter-spacing:.05em;line-height:1.7;
 }
-.tag-theory,.tag-prac{border:1px solid var(--chip-line);background:var(--chip-bg);color:var(--blue-deep)}
-.tag-core{background:var(--navy);color:#fff}
+.tag-space{border:1px solid var(--chip-line);background:var(--chip-bg);color:var(--blue-deep)}
+.tag-focus{background:var(--navy);color:#fff}
+.tag-up{background:var(--blue-deep);color:#fff}
 .point h3{margin:5px 0 0;font-size:18.5px;font-weight:900;line-height:1.35;letter-spacing:-.01em;color:var(--navy)}
 .point p{margin:4px 0 0;font-size:13.5px;line-height:1.62;color:var(--ink-soft)}
+.point p b{color:var(--navy);font-weight:700}
 
-/* 수업 원칙 박스 */
-.rule-box{
-  margin:18px 0 0;padding:14px 15px 15px;
-  border:1px dashed #B9CEEF;border-radius:14px;
-  background:#F8FBFF;
+/* B+ → A권 리프트 */
+.lift{
+  display:flex;align-items:center;gap:10px;
+  margin:16px 0 0;padding:14px 15px;
+  border-radius:16px;border:1px solid var(--chip-line);
+  background:linear-gradient(135deg,#F1F6FF 0%,#FFFFFF 100%);
 }
-.rule-k{
-  display:flex;align-items:center;gap:7px;margin:0;
-  font-size:11px;font-weight:800;letter-spacing:.12em;color:var(--blue-deep);
-}
-.rule-k::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--blue)}
-.rule-list{
-  list-style:none;display:flex;flex-wrap:wrap;gap:6px;
-  margin:10px 0 0;padding:0;
-}
-.rule-list li{
-  padding:4px 10px;border-radius:999px;
-  border:1px solid var(--chip-line);background:#fff;
-  font-size:12.5px;font-weight:700;line-height:1.5;color:var(--navy);
-}
+.lift-side{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.lift-grade{font-family:var(--serif);font-weight:900;font-size:21px;line-height:1.15;letter-spacing:.01em}
+.lift-before .lift-grade{color:#8A99AE}
+.lift-after .lift-grade{color:var(--blue-deep)}
+.lift-desc{margin-top:2px;font-size:11px;font-weight:700;line-height:1.45;color:var(--muted);letter-spacing:-.01em}
+.lift-after .lift-desc{color:var(--navy)}
+.lift-arrow{flex:none;color:var(--blue);font-size:20px;font-weight:800;line-height:1}
 
 /* ───────────── WORKS ───────────── */
-.axis{display:flex;align-items:center;gap:9px;margin:24px 0 12px}
-.axis:first-of-type{margin-top:22px}
-.axis-tag{
+.group + .group{margin-top:30px}
+.group-head{display:flex;align-items:center;gap:9px;flex-wrap:wrap;margin:22px 0 12px}
+.group-tag{
   display:inline-block;padding:4px 11px;border-radius:6px;
-  font-size:12.5px;font-weight:800;letter-spacing:.08em;color:#fff;
+  font-size:12px;font-weight:800;letter-spacing:.06em;color:#fff;
   background:var(--blue);
   box-shadow:0 4px 12px rgba(37,99,235,.2);
 }
-.axis h3{margin:0;font-family:var(--serif);font-weight:700;font-size:19px;letter-spacing:-.01em;color:var(--navy)}
+.group-tag-navy{background:var(--navy);box-shadow:0 4px 12px rgba(15,39,74,.2)}
+.group-head h3{
+  margin:0;font-family:var(--serif);font-weight:900;font-size:18px;
+  letter-spacing:-.01em;color:var(--navy);
+}
 
 .work-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px 10px;align-items:start}
 .work{margin:0}
@@ -267,39 +303,23 @@ button{font:inherit;color:inherit}
   margin-top:7px;padding-left:2px;
   font-size:12.5px;font-weight:700;line-height:1.4;color:var(--navy);
 }
-.work-hero{grid-column:1 / -1;width:58%;justify-self:center}
+.work-hero{grid-column:1 / -1;width:56%;justify-self:center}
 .work-hero figcaption{text-align:center;padding-left:0}
-.works-note{margin:20px 0 0;text-align:center;font-size:11.5px;letter-spacing:.02em;color:var(--muted)}
+.work-wide{grid-column:1 / -1;width:82%;justify-self:center}
+.work-wide figcaption{text-align:center;padding-left:0}
+.works-note{margin:22px 0 0;text-align:center;font-size:11.5px;letter-spacing:.02em;color:var(--muted)}
 
-/* ───────────── CURRICULUM ───────────── */
-.phase + .phase{margin-top:30px}
-.phase-head{
-  display:flex;align-items:center;gap:10px;
-  margin:0 0 14px;
+/* ───────────── ROADMAP · 5주 ───────────── */
+.roadmap{
+  list-style:none;margin:22px 0 0;padding:0 0 0 24px;position:relative;
 }
-.phase-tag{
-  flex:none;display:inline-flex;align-items:center;justify-content:center;
-  padding:4px 10px;border-radius:7px;
-  background:var(--navy);color:#fff;
-  font-family:var(--serif);font-size:11.5px;font-weight:900;letter-spacing:.1em;
-  line-height:1.5;
-}
-.phase-title{
-  margin:0;font-family:var(--serif);font-weight:900;font-size:20px;line-height:1.3;
-  letter-spacing:-.01em;color:var(--navy);
-}
-.phase-sub{margin:0 0 0 auto;font-size:11.5px;font-weight:600;color:var(--muted);white-space:nowrap}
-
-.timeline{
-  list-style:none;margin:0;padding:0 0 0 24px;position:relative;
-}
-.timeline::before{
+.roadmap::before{
   content:"";position:absolute;left:4px;top:18px;bottom:18px;width:2px;border-radius:2px;
   background:linear-gradient(180deg,var(--blue) 0%,#C7DBFF 100%);
 }
 .wk{
   position:relative;
-  padding:14px 15px 15px 16px;
+  padding:15px 15px 16px 16px;
   border-radius:14px;
   border:1px solid var(--line);
   background:var(--card);
@@ -307,7 +327,7 @@ button{font:inherit;color:inherit}
 }
 .wk + .wk{margin-top:11px}
 .wk::before{
-  content:"";position:absolute;left:-24px;top:20px;width:10px;height:10px;border-radius:50%;
+  content:"";position:absolute;left:-24px;top:21px;width:10px;height:10px;border-radius:50%;
   background:var(--blue);
   box-shadow:0 0 0 3px #fff, 0 0 0 4px #C7DBFF;
 }
@@ -316,47 +336,82 @@ button{font:inherit;color:inherit}
   font-family:var(--serif);font-weight:900;font-size:12px;letter-spacing:.12em;color:var(--blue-deep);
   white-space:nowrap;
 }
-.wk-date{font-size:12px;font-weight:700;color:var(--muted);letter-spacing:.01em;white-space:nowrap}
+.wk-date{
+  padding:1px 9px;border-radius:999px;
+  border:1px solid var(--chip-line);background:var(--bg-soft);
+  font-size:11.5px;font-weight:700;color:var(--ink-soft);letter-spacing:.01em;white-space:nowrap;
+}
 .wk-title{
-  margin:4px 0 0;font-size:18px;font-weight:900;line-height:1.36;letter-spacing:-.01em;color:var(--navy);
-  display:flex;flex-wrap:wrap;align-items:center;gap:6px;
+  margin:6px 0 0;font-size:18px;font-weight:900;line-height:1.36;letter-spacing:-.01em;color:var(--navy);
 }
-.wk-badge-lec{
-  display:inline-block;padding:2px 8px;border-radius:6px;
-  background:var(--navy);color:#fff;
-  font-size:10.5px;font-weight:800;letter-spacing:.04em;line-height:1.6;
+.wk-sub{margin:4px 0 0;font-size:13px;font-weight:700;line-height:1.5;color:var(--blue-deep);letter-spacing:-.01em}
+.wk-list{list-style:none;display:grid;gap:4px;margin:9px 0 0;padding:0}
+.wk-list li{position:relative;padding-left:12px;font-size:12.8px;line-height:1.56;color:var(--ink-soft)}
+.wk-list li::before{
+  content:"";position:absolute;left:2px;top:8px;width:4px;height:4px;border-radius:50%;
+  background:var(--blue);
 }
-.wk-rows{display:grid;gap:6px;margin:9px 0 0}
-.wk-row{
-  display:grid;grid-template-columns:46px 1fr;gap:8px;align-items:start;
+.wk-chips{display:flex;flex-wrap:wrap;gap:5px;margin:11px 0 0}
+.wk-chips span{
+  padding:3px 9px;border-radius:999px;
+  border:1px solid var(--chip-line);background:var(--chip-bg);
+  font-size:11px;font-weight:800;line-height:1.55;color:var(--blue-deep);letter-spacing:.01em;
+  white-space:nowrap;
 }
-.wk-tag{
-  display:inline-flex;align-items:center;justify-content:center;
-  min-height:21px;padding:1px 0;border-radius:999px;
-  font-size:10.5px;font-weight:800;letter-spacing:.02em;line-height:1.5;white-space:nowrap;
-}
-.wk-tag.t-base{border:1px solid var(--chip-line);background:var(--chip-bg);color:var(--blue-deep)}
-.wk-tag.t-week{background:var(--blue-deep);color:#fff}
-.wk-tag.t-memo{border:1px solid var(--line);background:#F1F5FA;color:var(--ink-soft)}
-.wk-tag.t-lec{background:var(--navy);color:#fff}
-.wk-row dd,.wk-row p{
-  margin:0;min-width:0;
-  font-size:13px;line-height:1.6;color:var(--ink-soft);
-}
-.wk-row dd b,.wk-row p b{color:var(--navy);font-weight:700}
 
-/* 특강 카드 */
-.wk-lec{
+/* 주제부 연출 주간 강조 */
+.wk-hot{
   border-color:#A9C3F5;
   background:linear-gradient(180deg,#F7FAFF 0%,#FFFFFF 100%);
 }
-.wk-lec::before{background:var(--navy);box-shadow:0 0 0 3px #fff, 0 0 0 4px #C7DBFF}
-.wk-lec .wk-title{color:var(--navy)}
-.wk-lec .wk-num{color:var(--navy)}
+.wk-hot::before{background:var(--navy);box-shadow:0 0 0 3px #fff, 0 0 0 4px #C7DBFF}
+.wk-hot .wk-num{color:var(--navy)}
+
+/* 모의시험 주간 */
+.wk-exam{
+  border-color:#8FB4F5;
+  background:linear-gradient(180deg,#EEF5FF 0%,#FFFFFF 100%);
+}
+.wk-exam .wk-date{border-color:#B9D1FA;background:#fff}
+
+/* 최종 완성 주간 (네이비) */
+.wk-final{
+  border-color:var(--navy);
+  background:linear-gradient(150deg,var(--navy-2) 0%,var(--navy) 100%);
+  box-shadow:0 10px 24px rgba(15,39,74,.24);
+}
+.wk-final::before{background:#fff;box-shadow:0 0 0 3px var(--navy), 0 0 0 4px #7DB0FF}
+.wk-final .wk-num{color:#9CC4FF}
+.wk-final .wk-date{border-color:rgba(255,255,255,.3);background:rgba(255,255,255,.1);color:#fff}
+.wk-final .wk-title{color:#fff}
+.wk-final .wk-sub{color:#9CC4FF}
+.wk-final .wk-list li{color:#D7E3F6}
+.wk-final .wk-list li::before{background:#7DB0FF}
+.wk-final .wk-chips span{
+  border-color:rgba(255,255,255,.26);background:rgba(255,255,255,.12);color:#fff;
+}
+
+/* 5주 요약 배너 */
+.final{
+  margin:26px 0 0;padding:24px 18px;
+  border-radius:18px;text-align:center;
+  color:#fff;
+  background:linear-gradient(135deg,var(--navy) 0%,var(--navy-2) 52%,var(--blue-deep) 100%);
+  box-shadow:0 12px 26px rgba(15,39,74,.22);
+}
+.final-k{
+  margin:0;font-size:10.5px;font-weight:800;letter-spacing:.22em;
+  color:#9CC4FF;
+}
+.final-t{
+  margin:8px 0 0;font-family:var(--serif);font-weight:900;
+  font-size:clamp(21px,5.8vw,24px);line-height:1.36;letter-spacing:-.01em;
+}
+.final-d{margin:10px 0 0;font-size:12.5px;font-weight:600;letter-spacing:.02em;color:#C5D8F5}
 
 /* ───────────── FOOTER (네이비) ───────────── */
 .foot{
-  margin-top:0;padding:34px 20px 42px;
+  margin-top:0;padding:34px 16px 42px;
   text-align:center;
   color:#fff;
   background:
@@ -364,10 +419,14 @@ button{font:inherit;color:inherit}
     linear-gradient(180deg,var(--navy-2) 0%,var(--navy) 100%);
 }
 .foot-logo{display:block;width:158px;height:auto;margin:0 auto;opacity:1}
-.foot-brand{margin:10px 0 0;font-size:12px;font-weight:700;letter-spacing:.05em;line-height:1.7;color:#A9C4EC}
+.foot-brand{
+  margin:11px 0 0;
+  font-size:clamp(10px,2.95vw,11.5px);font-weight:700;letter-spacing:.01em;line-height:1.7;
+  color:#A9C4EC;white-space:nowrap;
+}
 .foot-line{
-  margin:16px 0 0;
-  font-family:var(--serif);font-weight:700;font-size:15.5px;letter-spacing:-.01em;
+  margin:14px 0 0;
+  font-family:var(--serif);font-weight:700;font-size:16px;letter-spacing:-.01em;
   color:#fff;
 }
 .foot-meta{margin:10px 0 0;font-size:11.5px;letter-spacing:.03em;color:#9DB4D8}
@@ -417,7 +476,7 @@ button{font:inherit;color:inherit}
 
 @media (hover:hover){
   .work-frame:hover{border-color:#A9C3F5;box-shadow:0 8px 20px rgba(15,39,74,.12)}
-  .btn-gold:hover{background:#1A46C8}
+  .btn-primary:hover{background:#1A46C8}
   .btn-ghost:hover{border-color:#A9C3F5}
 }
 
