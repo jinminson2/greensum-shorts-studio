@@ -449,3 +449,40 @@ button{font:inherit;color:inherit}
   font-size:11.5px;font-weight:500;line-height:1.42;letter-spacing:-.01em;color:var(--ink-soft);
 }
 .pass-list li b{font-weight:800;color:var(--navy)}
+
+/* 주요 대학 합격 숫자 강조 (2026 수시·정시) */
+.pass-stats{
+  list-style:none;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;
+  margin:11px 0 0;padding:0;
+}
+.pass-stats li{
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;
+  min-width:0;padding:9px 4px 8px;border-radius:12px;
+  background:linear-gradient(160deg,var(--navy-2) 0%,var(--navy) 100%);
+  border:1px solid rgba(59,130,246,.45);
+  box-shadow:0 5px 14px rgba(15,39,74,.20),inset 0 1px 0 rgba(255,255,255,.12);
+  text-align:center;color:#fff;
+}
+.pass-stats .ps-name{
+  display:block;font-size:11.5px;font-weight:700;line-height:1.2;letter-spacing:.01em;color:#A9C7FF;
+}
+.pass-stats .ps-num{
+  display:block;font-family:var(--sans);font-size:31px;font-weight:900;line-height:1.05;
+  letter-spacing:-.02em;color:#fff;font-variant-numeric:tabular-nums;
+}
+.pass-stats + .pass-list{margin-top:11px}
+@media (min-width:520px){
+  .pass-stats{grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}
+  .pass-stats li{padding:9px 2px 8px}
+  .pass-stats .ps-name{font-size:11px}
+}
+
+/* 2027 서울여대 3 강조 칩 */
+.pass-list li.pass-hi{
+  display:inline-flex;align-items:baseline;gap:4px;
+  padding:3px 10px 4px;border:1px solid var(--navy);
+  background:linear-gradient(160deg,var(--navy-2) 0%,var(--navy) 100%);
+  box-shadow:0 3px 9px rgba(15,39,74,.22);
+}
+.pass-list li.pass-hi b{color:#fff;font-weight:800}
+.pass-hi .pass-hi-num{font-size:14px;font-weight:900;line-height:1;letter-spacing:0;color:#8FB8FF;font-variant-numeric:tabular-nums}
